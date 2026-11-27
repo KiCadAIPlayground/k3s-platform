@@ -12,44 +12,55 @@ model {
 
   // ---- external services ------------------------------------------------------
   entra = external 'Entra ID' {
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/entra-id.svg }
     description 'Identity provider: SSO (Access, Wiki.js, Grafana, NetBox, Homarr, Rancher, OpenBao), groups k3s-admins and pcb-team, MCP app roles.'
   }
   github = external 'GitHub' {
+    style { icon tech:github }
     description 'Org KiCadAIPlayground. Repos: k3s-platform (Fleet source), wiki, claude-runner-image, atlas.'
   }
   hetzner = external 'Hetzner Cloud' {
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/hetzner.svg }
     description 'Servers, volumes (hcloud-retain), Object Storage (CNPG backups), autoscaled burst nodes.'
   }
   anthropic = external 'Anthropic API / claude.ai' {
+    style { icon tech:anthropic }
     description 'Model API and Claude environments. Self-hosted runners connect outbound only.'
   }
   tailscale = external 'Tailscale' {
     #admin
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale.svg }
     description 'Admin access to the nodes and the Kubernetes API. The apps are not reachable on the public IPv4.'
   }
   bitwarden = external 'Bitwarden' {
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
     description 'Password manager, reached by the bitwarden MCP target.'
   }
   opentofu = external 'OpenTofu (infra/cloudflare)' {
     #admin
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opentofu.svg }
     description 'Run by the owner. Manages the Cloudflare Access apps and policies as code.'
   }
 
   // ---- edge -------------------------------------------------------------------
   access = system 'Cloudflare Access' {
     #edge
+    style { icon tech:cloudflare }
     description 'Zero-trust login (Entra IdP) in front of kicad, docs, logseq, notes, code, openbao and soon architecture, landscape, site, zensical, kroki. Groups pcb-team and k3s-admins.'
   }
   cloudflare = system 'Cloudflare tunnel' {
     #edge
+    style { icon tech:cloudflare }
     description 'DNS, TLS and an outbound-only tunnel: no open ports. Routes and DNS records are generated from Ingress objects.'
   }
 
   // ---- the cluster ------------------------------------------------------------
   platform = system 'k3s platform cluster' {
+    style { icon tech:k3s }
     description 'hetzner-k3s, AlmaLinux 9, SELinux enforcing. Master CPX42 in hel1 plus autoscaled burst pools. GitOps with Fleet.'
 
     pools = namespace 'Node pools' {
+      style { icon tech:kubernetes }
       master = nodepool 'master (CPX42)' {
         description 'Always on, schedules workloads. Public IPv4 5.222.15.96, no app reachable on it.'
       }
@@ -66,13 +77,16 @@ model {
         description 'GitRepo k3s-platform: deploys the apps/* bundles from main.'
       }
       rancher = app 'Rancher' {
+        style { icon tech:rancher }
         description 'Cluster UI and API (Entra SSO). rancher.gedicke.dev.'
       }
       tunnelctl = app 'Tunnel ingress controller' {
         #edge
+        style { icon tech:cloudflare }
         description 'STRRL controller (namespace cloudflare-tunnel). Turns Ingress objects into tunnel routes and DNS records and runs the connector pods.'
       }
       certmanager = app 'cert-manager' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cert-manager.svg }
         description 'Certificates for in-cluster webhooks and operators.'
       }
       storage = app 'StorageClass hcloud-retain' {
@@ -82,9 +96,11 @@ model {
 
     secrets = namespace 'Secrets' {
       openbao = app 'OpenBao' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/openbao.svg }
         description 'KV v2 at secret/, engines kubernetes-creds and ssh-client-signer. Source of every secret. openbao.gedicke.dev behind Access.'
       }
       eso = app 'External Secrets' {
+        style { icon https://raw.githubusercontent.com/cncf/landscape/master/hosted_logos/external-secrets.svg }
         description 'Syncs OpenBao paths into Kubernetes Secrets.'
       }
       reloader = app 'Reloader' {
@@ -98,6 +114,7 @@ model {
     mcp = namespace 'MCP' {
       gateway = app 'MCP gateway' {
         #mcp
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/agentgateway.svg }
         description 'agentgateway at mcp.gedicke.dev. Validates the Entra JWT, filters targets by app role, injects upstream credentials.'
       }
       tMslearn = mcptarget 'mslearn' {
@@ -106,12 +123,15 @@ model {
       }
       tPartdb = mcptarget 'partdb' {
         #mcp
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/part-db.svg }
       }
       tGithub = mcptarget 'github' {
         #mcp
+        style { icon tech:github }
       }
       tWiki = mcptarget 'wiki' {
         #mcp
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/wikijs.svg }
         description 'Docs MCP of Wiki.js (read-only; scoped write targets use an expiring token).'
       }
       tLikec4 = mcptarget 'likec4' {
@@ -120,9 +140,11 @@ model {
       }
       tGrafana = mcptarget 'grafana' {
         #mcp
+        style { icon tech:grafana }
       }
       tRancher = mcptarget 'rancher' {
         #mcp
+        style { icon tech:rancher }
         description 'Cluster admin (role mcp.admin).'
       }
       tKicad = mcptarget 'kicad' {
@@ -134,24 +156,30 @@ model {
       }
       tLogseq = mcptarget 'logseq' {
         #mcp
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/logseq.svg }
       }
       tCloudflare = mcptarget 'cloudflare' {
         #mcp
+        style { icon tech:cloudflare }
         description 'Cloudflare MCP (external).'
       }
       tBitwarden = mcptarget 'bitwarden' {
         #mcp
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
       }
       mcpRancher = app 'mcp-rancher' {
+        style { icon tech:rancher }
         description 'Rancher MCP server behind target rancher.'
       }
     }
 
     docs = namespace 'Docs and architecture' {
       wikijs = app 'Wiki.js 3' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/wikijs.svg }
         description 'docs.gedicke.dev. Editing UI, Entra login, two-way git sync with the wiki repo, built-in MCP at /_mcp.'
       }
       docsSite = app 'docs-site' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/mkdocs.svg }
         description 'site.gedicke.dev (MkDocs Material) and zensical.gedicke.dev (Zensical): static builds of the wiki repo.'
       }
       d2 = app 'k8s-d2' {
@@ -173,54 +201,66 @@ model {
 
     apps = namespace 'Apps' {
       partdb = app 'Part-DB' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/part-db.svg }
         description 'partdb.gedicke.dev. Parts inventory with its own /mcp.'
       }
       netbox = app 'NetBox' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/netbox.svg }
         description 'netbox.gedicke.dev. Infrastructure source of truth, Entra SSO.'
       }
       homarr = app 'Homarr' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/homarr.svg }
         description 'homarr.gedicke.dev. Dashboard, Entra OIDC, Kubernetes integration.'
       }
       dashy = app 'Dashy' {
         description 'home.gedicke.dev. Older dashboard, still deployed.'
       }
       logseq = app 'Logseq' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/logseq.svg }
         description 'logseq.gedicke.dev (desktop) and notes.gedicke.dev (web), plus mcp-logseq. Owner only.'
       }
       kicad = app 'KiCad desktop' {
         description 'kicad.gedicke.dev. Shared desktop on the burst pool, with kicad-mcp and krt-mcp (pcbtools).'
       }
       codeServer = app 'code-server' {
+        style { icon tech:vscode }
         description 'code.gedicke.dev. VS Code in the browser.'
       }
     }
 
     data = namespace 'Databases' {
       cnpg = app 'CloudNativePG' {
+        style { icon https://raw.githubusercontent.com/cncf/landscape/master/hosted_logos/cloudnative-pg.svg }
         description 'One Postgres cluster per app (Wiki.js, NetBox), barman backups to Hetzner Object Storage via the barman plugin.'
       }
     }
 
     monitoring = namespace 'Observability' {
       prometheus = app 'kube-prometheus-stack' {
+        style { icon tech:prometheus }
         description 'Prometheus, Alertmanager, exporters.'
       }
       grafana = app 'Grafana' {
+        style { icon tech:grafana }
         description 'grafana.gedicke.dev, Entra SSO, plus grafana-mcp.'
       }
       loki = app 'Loki' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/loki.svg }
         description 'Log storage.'
       }
       alloy = app 'Alloy' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alloy.svg }
         description 'Collector for pod logs.'
       }
     }
 
     runner = namespace 'claude-runner' {
       orchestrator = app 'Orchestrator' {
+        style { icon tech:claude }
         description 'Holds the environment key, spawns one Job per session. Outbound only, no Ingress.'
       }
       session = app 'Runner session (Job)' {
+        style { icon tech:claude }
         description 'One AlmaLinux container per session on the burst pool, non-root.'
       }
       squid = app 'squid egress proxy' {
