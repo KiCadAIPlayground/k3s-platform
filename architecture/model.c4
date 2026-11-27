@@ -74,6 +74,7 @@ model {
 
     gitops = namespace 'GitOps and edge' {
       fleet = app 'Rancher Fleet' {
+        style { icon ./icons/fleet.png }
         description 'GitRepo k3s-platform: deploys the apps/* bundles from main.'
       }
       rancher = app 'Rancher' {
