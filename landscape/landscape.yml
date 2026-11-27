@@ -15,6 +15,14 @@ categories:
             homepage_url: https://www.rancher.com
             logo: rancher.svg
             description: "Cluster management UI and API; Fleet runs inside it."
+          - name: OpenTofu
+            homepage_url: https://opentofu.org
+            logo: opentofu.svg
+            description: "Infrastructure as code; manages the Cloudflare Access apps (infra/cloudflare)."
+          - name: AlmaLinux
+            homepage_url: https://almalinux.org
+            logo: almalinux.svg
+            description: "Node OS (AlmaLinux 9, SELinux enforcing) for master and burst nodes."
       - name: Security & Compliance
         items:
           - name: Entra ID
@@ -25,6 +33,10 @@ categories:
             homepage_url: https://www.cloudflare.com/zero-trust/products/access/
             logo: cloudflare-access.svg
             description: "Zero-trust login in front of web apps."
+          - name: cert-manager
+            homepage_url: https://cert-manager.io
+            logo: cert-manager.svg
+            description: "Certificates for webhooks and operators in the cluster."
       - name: Key Management
         items:
           - name: OpenBao
@@ -35,6 +47,10 @@ categories:
             homepage_url: https://external-secrets.io
             logo: external-secrets-operator.svg
             description: "Syncs OpenBao paths into Kubernetes Secrets."
+          - name: Bitwarden
+            homepage_url: https://bitwarden.com
+            logo: bitwarden.svg
+            description: "Password manager, reachable through the bitwarden MCP target."
   - name: Runtime
     subcategories:
       - name: Cloud Native Storage
@@ -55,6 +71,18 @@ categories:
             homepage_url: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
             logo: cloudflare-tunnel.svg
             description: "Ingress without open ports; routes and DNS come from Ingress objects."
+          - name: Cloudflare tunnel ingress controller
+            homepage_url: https://github.com/STRRL/cloudflare-tunnel-ingress-controller
+            logo: cloudflare-tunnel-ingress-controller.svg
+            description: "Creates tunnel routes and DNS records from Ingress objects (class cloudflare-tunnel)."
+          - name: Tailscale
+            homepage_url: https://tailscale.com
+            logo: tailscale.svg
+            description: "Admin access to the nodes and the Kubernetes API."
+          - name: Squid
+            homepage_url: http://www.squid-cache.org
+            logo: squid.svg
+            description: "Egress allow-list proxy for Claude runner sessions."
   - name: Orchestration & Management
     subcategories:
       - name: Scheduling & Orchestration
@@ -63,6 +91,14 @@ categories:
             homepage_url: https://k3s.io
             logo: k3s.svg
             description: "Lightweight Kubernetes distribution (SUSE)."
+          - name: Hetzner CCM
+            homepage_url: https://github.com/hetznercloud/hcloud-cloud-controller-manager
+            logo: hetzner-ccm.svg
+            description: "Cloud controller manager: node and network integration with Hetzner Cloud."
+          - name: Cluster Autoscaler
+            homepage_url: https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler
+            logo: cluster-autoscaler.svg
+            description: "Scales the burst pools burst-ded and burst-shared between 0 and 1 node."
       - name: Coordination & Service Discovery
         items:
           - name: CoreDNS
@@ -87,6 +123,10 @@ categories:
             homepage_url: https://www.postgresql.org
             logo: postgresql.svg
             description: "Relational database behind Wiki.js and NetBox."
+          - name: CloudNativePG barman plugin
+            homepage_url: https://cloudnative-pg.io/plugin-barman-cloud/
+            logo: cnpg-barman-plugin.svg
+            description: "Backups and WAL archive of the CNPG clusters to Hetzner Object Storage."
       - name: Continuous Integration & Delivery
         items:
           - name: Fleet
@@ -119,6 +159,18 @@ categories:
             homepage_url: https://grafana.com
             logo: grafana.svg
             description: "Dashboards."
+          - name: kube-prometheus-stack
+            homepage_url: https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack
+            logo: kube-prometheus-stack.svg
+            description: "Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, exporters."
+          - name: Alertmanager
+            homepage_url: https://prometheus.io/docs/alerting/latest/alertmanager/
+            logo: alertmanager.svg
+            description: "Alert routing and silences."
+          - name: metrics-server
+            homepage_url: https://github.com/kubernetes-sigs/metrics-server
+            logo: metrics-server.svg
+            description: "Resource metrics for kubectl top and the autoscaler."
       - name: Logging
         items:
           - name: Loki
@@ -159,6 +211,14 @@ categories:
             homepage_url: https://github.com/cncf/landscape2
             logo: landscape2.svg
             description: "Builds this landscape from landscape.yml."
+          - name: Zensical
+            homepage_url: https://zensical.org
+            logo: zensical.svg
+            description: "Second static build of the wiki repo (zensical.gedicke.dev), successor of MkDocs Material."
+          - name: Kroki
+            homepage_url: https://kroki.io
+            logo: kroki.svg
+            description: "Renders D2 and other diagram languages over HTTP."
       - name: Inventory & Notes
         items:
           - name: NetBox
@@ -173,6 +233,14 @@ categories:
             homepage_url: https://logseq.com
             logo: logseq.svg
             description: "Personal notes, owner only."
+          - name: Homarr
+            homepage_url: https://homarr.dev
+            logo: homarr.svg
+            description: "Dashboard with Entra OIDC and Kubernetes integration."
+          - name: Dashy
+            homepage_url: https://dashy.to
+            logo: dashy.svg
+            description: "Older dashboard (home.gedicke.dev), still deployed."
       - name: AI and Cloud Services
         items:
           - name: Claude Code
@@ -187,3 +255,14 @@ categories:
             homepage_url: https://www.anthropic.com/api
             logo: anthropic-api.svg
             description: "Model API; runners connect outbound only."
+
+      - name: Developer Tools
+        items:
+          - name: code-server
+            homepage_url: https://coder.com/docs/code-server
+            logo: code-server.svg
+            description: "VS Code in the browser (code.gedicke.dev)."
+          - name: KiCad
+            homepage_url: https://www.kicad.org
+            logo: kicad.svg
+            description: "Shared KiCad desktop on the burst pool, with kicad-mcp and krt-mcp."

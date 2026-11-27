@@ -18,6 +18,8 @@ specification {
   }
   tag planned
   tag mcp
+  tag edge
+  tag admin
 
   relationship async
 }
