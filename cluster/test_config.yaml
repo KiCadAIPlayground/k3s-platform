@@ -72,6 +72,15 @@ worker_node_pools:
       min_instances: 0
       max_instances: 1
 
+# SELinux: the Hetzner alma-9 image ships "permissive". Enforce it and let k3s label containers (container_t).
+# Root level on purpose: the cluster autoscaler's cloud-init only carries root-level commands, not pool-level ones.
+# Tested on k3s-test 2026-11-27: volumes (hcloud CSI), Selkies, CNPG and the autoscaler work with both set.
+additional_pre_k3s_commands:
+  - setenforce 1
+  - sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+  - mkdir -p /etc/rancher/k3s/config.yaml.d
+  - printf 'selinux: true\n' > /etc/rancher/k3s/config.yaml.d/90-selinux.yaml
+
 addons:
   metrics_server:
     enabled: true
