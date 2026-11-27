@@ -46,6 +46,7 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsNonRoot: true
+            runAsUser: 1000 # image USER is the name mcp-grafana (uid 1000); kubelet needs a number to verify non-root
             capabilities: {drop: [ALL]}
 ---
 apiVersion: v1
