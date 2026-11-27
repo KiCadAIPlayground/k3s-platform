@@ -134,7 +134,7 @@ git_need_cred=0; { [ "$UPDATE_SECRETS" = 1 ] || jq -e --arg id "$GIT_TARGET" --a
 if [ "$git_drift" = true ] || [ "$git_need_cred" = 1 ]; then
   api_mut "configure git storage ($GIT_REPO, branch $GIT_BRANCH, two-way, 5m)" PUT "/sites/$SITE_ID/storage" "$(git_body "$git_need_cred")"
 else log "ok: git storage up to date"; fi
-if [ "$IMPORT_ALL" = 1 ]; then api_mut "git storage: import everything from the repo" POST "/sites/$SITE_ID/storage/targets/$GIT_TARGET/actions/importAll"; fi
+if [ "$IMPORT_ALL" = 1 ]; then api_mut "git storage: import everything from the repo" POST "/sites/$SITE_ID/storage/targets/$GIT_TARGET/actions/importAll" "{}"; fi # Wiki.js rejects an empty JSON body
 
 # ---- 5. owners into Administrators + Admins ------------------------------------------------------------------------
 # the built-in root group is named "Administrators" (backend/models/groups.ts, tag 3.6.1)
