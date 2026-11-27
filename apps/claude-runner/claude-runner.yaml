@@ -71,7 +71,7 @@ spec:
           args:
             - self-hosted-runner
             - orchestrator
-            - --environment-secret-file=/etc/claude/env/environment_secret
+            - --pool-secret-file=/etc/claude/env/environment_secret # claude 2.1.326 predates --environment-secret-file
             - --hooks-dir=/etc/claude/hooks
             - --expected-spawn-seconds=600
             - --shutdown-drain-sec=70
