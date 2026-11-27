@@ -10,7 +10,7 @@ ingressClass:
   isDefaultClass: false
 # Pinned tags (chart defaults, pinned here so a chart bump does not move them silently)
 image:
-  tag: v0.1.0
+  tag: "0.1.0@sha256:36749f5b42f2c680f8b54ac0e5c3252df6bff136862b72e7969ee7bc1384a357" # the registry has 0.1.0, not v0.1.0 (ImagePullBackOff on k3s-test 2026-11-27)
 cloudflared:
   image:
     tag: 2026.7.3-host-metrics.1
