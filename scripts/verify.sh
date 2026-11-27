@@ -70,11 +70,11 @@ ruby -ryaml -e '
   bad.each { |b| warn "FAIL: Ingress #{b} lacks disable-dns-management" }
   exit(bad.empty? ? 0 : 1)' "$all" || fail=1
 rm -f "$all"
-echo "== hetzner-k3s configs: command lists are plain strings (an unquoted ': ' turns a command into a mapping)"
+echo "== hetzner-k3s configs: command lists are plain strings without ': ' (hetzner-k3s writes them unquoted into cloud-init YAML)"
 for c in cluster/*.yaml; do
   ruby -ryaml -e 'y = YAML.load_file(ARGV[0]); bad = []
     %w[additional_pre_k3s_commands additional_post_k3s_commands additional_packages].each { |k|
-      ([y] + (y["worker_node_pools"] || []) + [y["masters_pool"] || {}]).each { |h| (h[k] || []).each { |v| bad << "#{k}: #{v.inspect}" unless v.is_a?(String) } } }
+      ([y] + (y["worker_node_pools"] || []) + [y["masters_pool"] || {}]).each { |h| (h[k] || []).each { |v| bad << "#{k}: #{v.inspect}" unless v.is_a?(String) && !v.include?(": ") } } }
     bad.each { |b| warn "  #{ARGV[0]}: not a string: #{b}" }; exit(bad.empty? ? 0 : 1)' "$c" || note "hetzner-k3s config: $c"
 done
 

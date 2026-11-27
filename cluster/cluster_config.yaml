@@ -84,7 +84,7 @@ additional_pre_k3s_commands:
   - setenforce 1
   - sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
   - mkdir -p /etc/rancher/k3s/config.yaml.d
-  - "printf 'selinux: true\\n' > /etc/rancher/k3s/config.yaml.d/90-selinux.yaml"
+  - printf 'selinux:%s\n' ' true' > /etc/rancher/k3s/config.yaml.d/90-selinux.yaml # no ': ' in commands: hetzner-k3s writes them unquoted into cloud-init
 
 addons:
   metrics_server:
