@@ -1,0 +1,86 @@
+# pcb-tools MCP (krt-mcp: KiCadRoutingTools + kicad-happy scripts, built into our desktop image: KiCadAIPlayground/kicad-desktop-image).
+# Own Deployment on the KiCad volume (RWO is fine: single node), so changing it does not restart the shared desktop.
+# Works on /config/projects (git clones + uploads/). Git is the GitHub App k3s-pcb over https: pickup of project repos,
+# /git-token for the desktop, project_publish opens a PR (key mounted only here).
+# Reached through the gateway (target `pcbtools`) and from Claude Code in the desktop. Runbook: docs/runbooks/kicad.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: krt-mcp
+  namespace: kicad
+  annotations:
+    secret.reloader.stakater.com/reload: "krt-mcp-token" # rotated by apps/token-rotation
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: krt-mcp}
+  template:
+    metadata:
+      labels: {app: krt-mcp}
+    spec:
+      nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      tolerations:
+        - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
+      affinity: # kicad-config is RWO: must run on the node where the desktop runs
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: kicad}}
+              topologyKey: kubernetes.io/hostname
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # no fsGroup: kubelet would chmod the whole KiCad volume group-writable on every start, and ssh then
+      # refuses ~/.ssh ("Bad owner or permissions"); the volume is already owned by uid 1000
+      containers:
+        - name: krt-mcp
+          # pinned by digest: image fixes reuse the tag, and the node would keep the old image (IfNotPresent)
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          command: ["/opt/krt-mcp/venv/bin/python", "/opt/krt-mcp/server.py"]
+          env:
+            - {name: HOME, value: /config}
+            - {name: KRT_ROOT, value: /opt/kicad-plugins/KiCadRoutingTools}
+            - {name: KRT_WORKSPACE, value: /config/projects}
+            - name: KRT_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: krt-mcp-token, key: token}}
+            - name: GITHUB_APP_ID
+              valueFrom: {secretKeyRef: {name: github-app, key: app_id}}
+            - {name: GITHUB_ORG, value: KiCadAIPlayground}
+            - {name: GITHUB_APP_KEY_FILE, value: /etc/github-app/private_key}
+            - {name: KRT_PICKUP_SECONDS, value: "300"}
+            - {name: KRT_PICKUP_TEMPLATE, value: KiCadAIPlayground/kicad-project-template}
+            - {name: KRT_PICKUP_EXTRA, value: Test-KiCAD}
+          ports:
+            - {name: mcp, containerPort: 3335}
+          readinessProbe:
+            httpGet: {path: /healthz, port: mcp}
+          startupProbe:  # both tool registries are probed once at start (~1-2 min)
+            httpGet: {path: /healthz, port: mcp}
+            periodSeconds: 10
+            failureThreshold: 30
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "2", memory: 3Gi}  # routing is CPU-bound; shares the node with the desktop
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: github-app, mountPath: /etc/github-app, readOnly: true}
+      volumes:
+        - name: config
+          persistentVolumeClaim: {claimName: kicad-config}
+        - name: github-app
+          secret:
+            secretName: github-app
+            defaultMode: 0444  # uid 1000 without fsGroup reads a root-owned file: 0400 would be EACCES; only this pod mounts it
+            items: [{key: private_key, path: private_key}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: krt-mcp, namespace: kicad}
+spec:
+  selector: {app: krt-mcp}
+  ports:
+    - {name: mcp, port: 3335, targetPort: mcp}

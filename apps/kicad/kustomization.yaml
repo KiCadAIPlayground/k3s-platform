@@ -1,0 +1,15 @@
+# Fleet runs kustomize when this file exists. The ConfigMap name gets a content hash, so a change to
+# pcm-sync.py restarts the KiCad pod (and with it the shared desktop): warn the users first.
+resources:
+  - kicad.yaml
+  - krt-mcp.yaml
+  - apps-job.yaml
+configMapGenerator:
+  - name: kicad-pcm-sync
+    namespace: kicad
+    files: [pcm-sync.py]
+  - name: kicad-apps-setup
+    namespace: kicad
+    files: [apps-setup.sh]
+    # fixed name: the Job that mounts it is immutable; re-run by bumping the Job suffix instead
+    options: {disableNameSuffixHash: true}

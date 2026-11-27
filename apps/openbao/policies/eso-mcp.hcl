@@ -10,3 +10,8 @@ path "secret/data/cluster/mcp/github" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/github" { capabilities = ["read", "list"] }
 path "secret/data/cluster/mcp/rancher" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/rancher" { capabilities = ["read", "list"] }
+# kicad / pcbtools gateway bearers (apps/kicad)
+path "secret/data/cluster/mcp/kicad" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/kicad" { capabilities = ["read", "list"] }
+path "secret/data/cluster/mcp/krt" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/krt" { capabilities = ["read", "list"] }

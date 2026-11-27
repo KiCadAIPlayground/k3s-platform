@@ -18,7 +18,7 @@ GitOps repo of the team's platform cluster: a small always-on k3s master on Hetz
 | `docs/bootstrap.md` | exact order on a fresh cluster, owner actions marked |
 | `docs/runbooks/` | fleet, openbao, tokens, identity, mcp-gateway, partdb, netbox, logseq, monitoring, cnpg, dns |
 
-Not here on purpose: KiCad (deferred), the old `cloudflared` bundle (replaced by the tunnel controller), a metrics-server bundle (hetzner-k3s addon).
+Not here on purpose: the old `cloudflared` bundle (replaced by the tunnel controller), a metrics-server bundle (hetzner-k3s addon).
 
 ## Plan topics
 Decisions, workstreams and the "Atlas-ready" rule for every service are in the approved plan (owner's Claude plans, "new platform cluster on AlmaLinux"): repo and cluster (W1), test cluster (W2), real cluster (W3), DNS from YAML (W4), self-hosted Claude environments (W5, later PR), docs (W6-W11), CloudNativePG (W10). Start with [HANDOVER.md](HANDOVER.md).

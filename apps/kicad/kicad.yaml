@@ -1,0 +1,328 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kicad
+---
+# Deploy key (write) of KiCadAIPlayground/Test-KiCAD; one key per project repo.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-git, namespace: kicad}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-git}
+  data:
+    - {secretKey: ssh-privatekey, remoteRef: {key: cluster/kicad/git, property: ssh-privatekey}}
+    - {secretKey: known_hosts, remoteRef: {key: cluster/kicad/git, property: known_hosts}}
+---
+# GitHub App k3s-pcb (org KiCadAIPlayground): app id and private key (OpenBao secret/cluster/github-app), mounted only in krt-mcp
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: github-app, namespace: kicad}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: github-app}
+  data:
+    - {secretKey: app_id, remoteRef: {key: cluster/github-app, property: app_id}}
+    - {secretKey: private_key, remoteRef: {key: cluster/github-app, property: private_key}}
+---
+# Read-only Part-DB API token of the Part-DB user `kicad`, for KiCad's HTTP library (OpenBao secret/cluster/kicad/partdb)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-partdb, namespace: kicad}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-partdb}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/kicad/partdb, property: token}}
+---
+# Bearer token the gateway sends to the kicad-mcp sidecar (OpenBao secret/cluster/mcp/kicad)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-mcp-token, namespace: kicad}
+spec:
+  refreshInterval: 5m # rotated monthly
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-mcp-token}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/mcp/kicad, property: token}}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: krt-mcp-token, namespace: kicad}
+spec:
+  refreshInterval: 5m # rotated monthly
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: krt-mcp-token}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/mcp/krt, property: token}}
+---
+# /config is the desktop user's home: KiCad settings, PCM packages, projects under /config/projects
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: kicad-config, namespace: kicad}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: hcloud-retain
+  resources:
+    requests: {storage: 30Gi} # desktop apps + projects; volumes only grow
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kicad
+  namespace: kicad
+  annotations:
+    # rotated bearers (apps/token-rotation): a change restarts the shared desktop, rotate outside working hours
+    secret.reloader.stakater.com/reload: "kicad-mcp-token,krt-mcp-token"
+spec:
+  # shortcut: scale to 0 by PR when unused for a while (no autoscaler); one shared session
+  replicas: 1
+  strategy: {type: Recreate} # RWO volume
+  selector:
+    matchLabels: {app: kicad}
+  template:
+    metadata:
+      labels: {app: kicad}
+    spec:
+      nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      tolerations:
+        - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
+      automountServiceAccountToken: false
+      enableServiceLinks: false # no KICAD_* service env vars in the desktop
+      initContainers:
+        # git identity for the desktop user (uid 1000) and first clone of the project repos
+        - name: git-setup
+          image: docker.io/alpine/git:v2.54.1
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              mkdir -p /config/.ssh /config/projects
+              install -m 600 /etc/kicad-git/ssh-privatekey /config/.ssh/id_ed25519
+              install -m 644 /etc/kicad-git/known_hosts /config/.ssh/known_hosts
+              printf 'Host github.com\n  IdentityFile ~/.ssh/id_ed25519\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > /config/.ssh/config
+              git config --file /config/.gitconfig user.name "KiCad GUI (k3s)"
+              git config --file /config/.gitconfig user.email kicad@gedicke.dev
+              git config --file /config/.gitconfig --replace-all safe.directory '*'
+              for repo in Test-KiCAD; do
+                [ -d "/config/projects/$repo/.git" ] || GIT_SSH_COMMAND="ssh -i /config/.ssh/id_ed25519 -o UserKnownHostsFile=/config/.ssh/known_hosts -o IdentitiesOnly=yes" \
+                  git clone "git@github.com:KiCadAIPlayground/$repo.git" "/config/projects/$repo"
+              done
+              # projects are pushed over https (GitHub App token via the credential helper), not with the deploy key
+              for d in /config/projects/*/.git; do
+                [ -d "$d" ] || continue
+                url=$(git -C "${d%/.git}" remote get-url origin 2>/dev/null || true)
+                case "$url" in git@github.com:*) git -C "${d%/.git}" remote set-url origin "https://github.com/${url#git@github.com:}" ;; esac
+              done
+              chown -R 1000:1000 /config/.ssh /config/.gitconfig /config/projects
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: git, mountPath: /etc/kicad-git, readOnly: true}
+        # KiCad settings the team relies on, merged into the existing files (other settings stay as they are):
+        # our PCM repository, and the IPC API server (IPC plugins, later the KiCad MCP sidecar)
+        - name: kicad-settings
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          command: ["/usr/bin/python3", "-c"]
+          args:
+            - |
+              import json, os, shutil
+              d = "/config/.config/kicad/10.0"
+              def merge(name, fn):
+                  p = os.path.join(d, name)
+                  if not os.path.exists(p):
+                      return  # first start: KiCad writes its defaults, merged on the next pod start
+                  cfg = json.load(open(p))
+                  fn(cfg)
+                  json.dump(cfg, open(p, "w"), indent=2)
+                  os.chown(p, 1000, 1000)
+              def pcm(cfg):
+                  repos = cfg.setdefault("pcm", {}).setdefault("repositories", [])
+                  url = "https://pcm.gedicke.dev/repository.json"
+                  if not any(r.get("url") == url for r in repos):
+                      repos.append({"name": "KiCadAIPlayground PCM", "url": url})
+              def api(cfg):
+                  cfg.setdefault("api", {})["enable_server"] = True
+                  # answered by KiCad 10's first-run "Updates & Privacy" wizard, which otherwise blocks the
+                  # start (and with it the IPC server) until someone clicks Finish
+                  dns = cfg.setdefault("do_not_show_again", {})
+                  dns["data_collection_prompt"] = True
+                  dns["update_check_prompt"] = True
+              def pcm(cfg, _pcm=pcm):
+                  _pcm(cfg)
+                  cfg.setdefault("system", {})["check_for_kicad_updates"] = False  # pinned image, updates come via PR
+              merge("kicad.json", pcm)
+              merge("kicad_common.json", api)
+              # All packages of pcm.gedicke.dev, installed like the PCM does (script: apps/kicad/pcm-sync.py)
+              shutil.rmtree("/config/.local/share/kicad/10.0/3rdparty/plugins/KiCadRoutingTools", ignore_errors=True)  # pre-PCM copy
+              import subprocess
+              subprocess.run(["/usr/bin/python3", "/opt/pcm-sync/pcm-sync.py"], check=False)
+              # Claude Code on the shared desktop (claude-me <name>): in-cluster MCP servers, tokens from the env
+              mcp = {"mcpServers": {
+                  "kicad": {"type": "http", "url": "http://localhost:3334/mcp",
+                            "headers": {"Authorization": "Bearer ${KICAD_MCP_TOKEN}"}},
+                  "pcbtools": {"type": "http", "url": "http://krt-mcp.kicad.svc.cluster.local:3335/mcp",
+                              "headers": {"Authorization": "Bearer ${KRT_MCP_TOKEN}"}}}}
+              # Desktop icons (Selkies Desktop shows ~/Desktop); rewritten on every start, other files there stay
+              desk = "/config/Desktop"
+              os.makedirs(desk, exist_ok=True)
+              for app in ("org.kicad.kicad", "org.kicad.pcbnew", "org.kicad.eeschema", "foot"):
+                  shutil.copy("/usr/share/applications/" + app + ".desktop", desk)
+              open(desk + "/claude-code.desktop", "w").write(
+                  "[Desktop Entry]\nType=Application\nName=Claude Code\nComment=Claude Code with your own login (claude-me)\n"
+                  "Exec=foot -e /usr/local/bin/claude-me\nIcon=utilities-terminal\nTerminal=false\n")
+              for f in os.listdir(desk):
+                  os.chown(os.path.join(desk, f), 1000, 1000)
+              os.chown(desk, 1000, 1000)
+              os.makedirs("/config/projects/uploads", exist_ok=True)
+              json.dump(mcp, open("/config/projects/.mcp.json", "w"), indent=2)
+              # git over https with a GitHub App token from krt-mcp (merged into the existing /config/.gitconfig)
+              subprocess.run(["git", "config", "--file", "/config/.gitconfig", "--replace-all", "credential.https://github.com.helper",
+                              "/usr/local/bin/git-credential-k3s"], check=True)
+              os.chown("/config/.gitconfig", 1000, 1000)
+              for p in ("/config/projects/.mcp.json", "/config/projects/uploads"):
+                  os.chown(p, 1000, 1000)
+              # Global library tables: copy KiCad's defaults if missing (what the first-run wizard would do), so
+              # KiCad starts without the wizard and its IPC API server comes up unattended
+              import shutil
+              os.makedirs(d, exist_ok=True)
+              for name in ("sym-lib-table", "fp-lib-table"):
+                  dst = os.path.join(d, name)
+                  if not os.path.exists(dst):
+                      shutil.copy("/usr/share/kicad/template/" + name, dst)
+                      os.chown(dst, 1000, 1000)
+              dbt = os.path.join(d, "design-block-lib-table")
+              if not os.path.exists(dbt):
+                  open(dbt, "w").write("(design_block_lib_table\n)\n")
+                  os.chown(dbt, 1000, 1000)
+              # Part-DB as KiCad HTTP symbol library (R-02.4): token file + entry in the global sym-lib-table
+              lib = "/config/libraries/partdb.kicad_httplib"
+              os.makedirs(os.path.dirname(lib), exist_ok=True)
+              json.dump({"meta": {"version": 1.0}, "name": "Part-DB", "description": "Team parts from partdb.gedicke.dev",
+                         "source": {"type": "REST_API", "api_version": "v1",
+                                    "root_url": "https://partdb.gedicke.dev/en/kicad-api/",
+                                    "token": os.environ["PARTDB_KICAD_TOKEN"]},
+                         "timeout_parts_seconds": 60, "timeout_categories_seconds": 600}, open(lib, "w"), indent=2)
+              os.chmod(lib, 0o600); os.chown(lib, 1000, 1000); os.chown(os.path.dirname(lib), 1000, 1000)
+              t = os.path.join(d, "sym-lib-table")
+              if os.path.exists(t) and '(name "Part-DB")' not in open(t).read():
+                  body = open(t).read().rstrip()
+                  assert body.endswith(")")
+                  entry = '  (lib (name "Part-DB")(type "HTTP")(uri "' + lib + '")(options "")(descr "Team parts from partdb.gedicke.dev"))'
+                  open(t, "w").write(body[:-1].rstrip() + "\n" + entry + "\n)\n")
+          env:
+            - name: PARTDB_KICAD_TOKEN
+              valueFrom: {secretKeyRef: {name: kicad-partdb, key: token}}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: pcm-sync, mountPath: /opt/pcm-sync, readOnly: true}
+      containers:
+        # our build (KiCadAIPlayground/kicad-desktop-image): linuxserver/kicad + team plugins (KiCadRoutingTools, musl router)
+        - name: kicad
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          env:
+            - {name: PUID, value: "1000"}
+            - {name: PGID, value: "1000"}
+            - {name: TZ, value: Europe/Berlin}
+            # shared desktop (owner decision 2026-11-24): every browser on the URL joins as an equal controller.
+            # No extra share links (view-only / gamepad players); Cloudflare Access (pcb-team) guards the URL.
+            - {name: SELKIES_ENABLE_SHARING, value: "true"}
+            - {name: SELKIES_ENABLE_SHARED, value: "false"}
+            - {name: SELKIES_ENABLE_PLAYER2, value: "false"}
+            - {name: SELKIES_ENABLE_PLAYER3, value: "false"}
+            - {name: SELKIES_ENABLE_PLAYER4, value: "false"}
+            # full desktop instead of single-app KiCad: start menu, taskbar, desktop icons from ~/Desktop (labwc/Wayland);
+            # the Selkies sidebar "Apps" section installs more apps via proot-apps into /config (persistent)
+            - {name: SELKIES_DESKTOP, value: "true"}
+            # Apps panel: only our curated local repo (filled by Job kicad-apps-*, apps/kicad/apps-setup.sh)
+            - {name: SELKIES_APPS_REPO_FOLDER, value: /config/apps-repo}
+            - {name: PA_REPO_FOLDER, value: /config/apps-repo}
+            # browser upload (drag and drop) / download lands here; the routing MCP sees it as project uploads/...
+            - {name: SELKIES_FILE_MANAGER_PATH, value: /config/projects/uploads}
+            # for Claude Code in the desktop (/config/projects/.mcp.json)
+            - name: KICAD_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: kicad-mcp-token, key: token}}
+            - name: KRT_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: krt-mcp-token, key: token}}
+          ports:
+            - {name: http, containerPort: 3000}
+          resources:
+            requests: {cpu: 500m, memory: 1536Mi}
+            limits: {cpu: "3", memory: 4Gi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: shm, mountPath: /dev/shm}
+            - {name: kicad-ipc, mountPath: /tmp/kicad} # KiCad IPC API socket (api.sock), shared with kicad-mcp
+        # MCP server talking to the running KiCad over the IPC API (oaslananka/kicad-mcp-pro, AGPL-3.0, unmodified).
+        # Reached only through the gateway (target `kicad`), which sends the bearer token. Profile build = read + write
+        # (owner decision 2026-11-24). Needs a board open in the PCB editor for live tools.
+        # image: our build (KiCadAIPlayground/kicad-mcp-image) = linuxserver/kicad + kicad-mcp-pro, so kicad-cli (DRC/ERC/export) exists
+        - name: kicad-mcp
+          image: ghcr.io/kicadaiplayground/kicad-mcp:10.0.3-r0-ls158-mcp4.22.4
+          args: ["--transport", "streamable-http"]
+          env:
+            - {name: KICAD_API_SOCKET, value: "ipc:///tmp/kicad/api.sock"}
+            - {name: KICAD_MCP_KICAD_CLI, value: /usr/bin/kicad-cli}
+            - {name: KICAD_MCP_HOST, value: "0.0.0.0"}
+            - {name: KICAD_MCP_PORT, value: "3334"}
+            # TLS ends at Cloudflare; the server refuses a plain non-loopback bind without this declaration
+            - {name: KICAD_MCP_HTTP_BOUNDARY, value: tls-proxy}
+            - {name: KICAD_MCP_PUBLIC_BASE_URL, value: "https://mcp.gedicke.dev"}
+            - {name: KICAD_MCP_PROFILE, value: build}
+            - {name: KICAD_MCP_OPERATING_MODE, value: write}
+            - {name: KICAD_MCP_WORKSPACE_ROOT, value: /config/projects}
+            # The shared HTTP server pins ONE project for its lifetime; switching = change this line by PR (pod restart)
+            - {name: KICAD_MCP_PROJECT_DIR, value: /config/projects/Test-KiCAD/rrr}
+            - name: KICAD_MCP_AUTH_TOKEN
+              valueFrom: {secretKeyRef: {name: kicad-mcp-token, key: token}}
+          ports:
+            - {name: mcp, containerPort: 3334}
+          securityContext:
+            runAsUser: 1000 # same user as the desktop, so it may open the socket
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 128Mi}
+            limits: {memory: 1Gi} # kicad-cli DRC/export load the whole board
+          volumeMounts:
+            - {name: config, mountPath: /config/projects, subPath: projects}
+            - {name: kicad-ipc, mountPath: /tmp/kicad}
+      volumes:
+        - name: config
+          persistentVolumeClaim: {claimName: kicad-config}
+        - name: git
+          secret: {secretName: kicad-git, defaultMode: 0400}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 1Gi}
+        - name: kicad-ipc
+          emptyDir: {}
+        - name: pcm-sync
+          configMap: {name: kicad-pcm-sync}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kicad, namespace: kicad}
+spec:
+  selector: {app: kicad}
+  ports:
+    - {name: http, port: 3000, targetPort: http}
+    - {name: mcp, port: 3334, targetPort: mcp}
+---
+# Hostname via the tunnel controller (DNS + tunnel route from this Ingress). Access app kicad.gedicke.dev (pcb-team) must guard it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kicad
+  namespace: kicad
+  annotations:
+    # CUTOVER: no DNS until the Cloudflare Access app kicad.gedicke.dev exists (OpenTofu). The desktop has no login of its own.
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: kicad.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: kicad, port: {name: http}}}}

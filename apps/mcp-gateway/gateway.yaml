@@ -113,9 +113,32 @@ spec:
               secretRef:
                 name: github-mcp-token
                 key: token
-      # kicad and pcbtools targets are removed on purpose: KiCad is deferred on the new cluster.
-      # When it returns, restore them from the k3s-cluster archive (apps/mcp-gateway/gateway.yaml) together with
-      # their ExternalSecrets (secrets.yaml), the eso-mcp policy lines and the token-rotation paths.
+      # KiCad IPC MCP sidecar next to the browser KiCad (apps/kicad), bearer token from OpenBao
+      - name: kicad
+        condition: '"mcp.kicad" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: kicad.kicad.svc.cluster.local
+          port: 3334
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: kicad-mcp-token
+                key: token
+      # pcb-tools MCP (apps/kicad/krt-mcp.yaml): KiCadRoutingTools + kicad-happy scripts, git publish; bearer token
+      - name: pcbtools
+        condition: '"mcp.pcbtools" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: krt-mcp.kicad.svc.cluster.local
+          port: 3335
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: krt-mcp-token
+                key: token
       # Wiki.js 3 built-in MCP (/_mcp), READ-ONLY bot token from scripts/wiki-bootstrap.sh (OpenBao secret/cluster/mcp/wiki).
       # Write access is per scope: scripts/wiki-scope.sh prints a `wiki-<scope>` target (condition mcp.wiki.write) and its
       # ExternalSecret; add them here and in secrets.yaml via PR (docs/runbooks/docs-platform.md).
