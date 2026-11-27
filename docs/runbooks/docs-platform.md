@@ -14,7 +14,7 @@ The content rules are in the wiki repo itself: `meta/conventions.md` (PR KiCadAI
 |---|---|---|
 | Wiki.js settings | `scripts/wiki-bootstrap.sh` | reproducible Wiki.js config (settings live in its DB) |
 | Scoped docs-MCP credentials | `scripts/wiki-scope.sh` | group + bot + expiring token + gateway YAML |
-| Two static sites from one builder | `apps/docs-site` (+ `builder/` image, `mkdocs.yml`, `mkdocs.zensical.yml`) | `site.gedicke.dev` (MkDocs+Material), `zensical.gedicke.dev` (Zensical, placeholder name) |
+| Two static sites from one builder | `apps/docs-site` (+ `builder/` image, `overlay/` with `mkdocs.yml`, `mkdocs.zensical.yml`) | `site.gedicke.dev` (MkDocs+Material), `zensical.gedicke.dev` (Zensical, placeholder name) |
 | Self-hosted Kroki | `apps/kroki` | `kroki.gedicke.dev` (placeholder), `kroki.kroki.svc:8000` |
 | Interactive architecture site | `apps/architecture` | `architecture.gedicke.dev` (placeholder) |
 | Cluster diagram | `apps/d2` (CronJob, `image/`) | `assets/diagrams/cluster/` in the wiki repo |
@@ -29,7 +29,7 @@ Both are built from the same content (wiki repo + `architecture/`) by one builde
 | | **A: `site.gedicke.dev`** | **B: `zensical.gedicke.dev`** (placeholder name) |
 |---|---|---|
 | Generator | MkDocs 1.6.1 + Material 9.8.2 | Zensical 0.1.3 |
-| Config | `builder/mkdocs.yml` | `builder/mkdocs.zensical.yml` (same format, no plugins, relative `docs_dir`/`site_dir`) |
+| Config | `overlay/mkdocs.yml` | `overlay/mkdocs.zensical.yml` (same format, no plugins, relative `docs_dir`/`site_dir`) |
 | D2 | `mkdocs-d2-plugin` renders the ```` ```d2 ```` fence | pre-rendered to SVG, fence replaced by an `<img>` |
 | LikeC4 | `mkdocs-likec4`: interactive embeds (pan, zoom, click) | pre-rendered view SVGs plus a link to `architecture.gedicke.dev` |
 | Kroki blocks (Wiki.js syntax) | not rendered | rendered through our Kroki at build time |
@@ -60,7 +60,7 @@ Config reaches the pod as a ConfigMap (kustomize `configMapGenerator`); edit by 
 
 ### Optional: commit rendered diagram SVGs to the wiki repo
 
-`apps/docs-site/push-job.yaml` (not in `kustomization.yaml`): a suspended CronJob running the same image with `MODE=push` and its **own** Secret `docs-site-push` (write token), so the serving builder never holds write access. It renders the D2 and LikeC4 SVGs and commits them under `assets/diagrams/` (not `auto/`), so Wiki.js shows them via git sync.
+`apps/docs-site/overlay/push-job.yaml` (not in `kustomization.yaml`): a suspended CronJob running the same image with `MODE=push` and its **own** Secret `docs-site-push` (write token), so the serving builder never holds write access. It renders the D2 and LikeC4 SVGs and commits them under `assets/diagrams/` (not `auto/`), so Wiki.js shows them via git sync.
 
 ### Owner actions for the sites
 
