@@ -71,10 +71,14 @@ spec:
           args:
             - self-hosted-runner
             - orchestrator
-            - --pool-secret-file=/etc/claude/env/environment_secret # claude 2.1.326 predates --environment-secret-file
-            - --hooks-dir=/etc/claude/hooks
-            - --expected-spawn-seconds=600
-            - --shutdown-drain-sec=70
+            - --pool-secret-file
+            - "/etc/claude/env/environment_secret"
+            - --hooks-dir
+            - "/etc/claude/hooks"
+            - --expected-spawn-seconds
+            - "600"
+            - --shutdown-drain-sec
+            - "70"
           env:
             - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:be28c1208c465bcffd7d6fca0588a6d76d15576b98a5aacb9a1986bf8f10ea0d"} # claude 2.1.326, main b6dd051
             - {name: RUNNER_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}

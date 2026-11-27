@@ -15,8 +15,8 @@ image:
   tag: v4.7.6 # pinned explicitly; the chart default is appVersion
 replicaCount: 1
 resources:
-  requests: {cpu: 100m, memory: 512Mi}
-  limits: {memory: 768Mi} # granian + NetBox 4.7 idles around 300-400Mi; raise if OOMKilled
+  requests: {cpu: 100m, memory: 1Gi}
+  limits: {memory: 2Gi} # 4 granian workers OOM-killed at 768Mi (exit 137 ~15 s after start)
 service:
   type: ClusterIP
 persistence:
