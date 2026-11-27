@@ -1,2 +1,6 @@
-# Ingresses (namespace/name) whose hostname has been cut over and may therefore omit disable-dns-management.
-# Empty until the first cutover PR; verify.sh fails for any other Ingress without the annotation.
+# Ingresses whose hostname moved to the new tunnel (cutover done)
+dashy/dashy
+mcp/mcp-gateway
+default/partdb
+default/wiki
+default/rancher
