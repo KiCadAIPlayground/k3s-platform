@@ -18,7 +18,7 @@ spec:
         - name: likec4-mcp
           # Built by CI from apps/likec4/Dockerfile (context = repo root). Redeploys when the image tag changes, i.e. after each
           # change of architecture/. TODO: pin by digest after the first push.
-          image: ghcr.io/kicadaiplayground/likec4-mcp:1.61.1-1@sha256:8c670356bd91e393b476b2c80124b9487d240fd3860429ceb9019a12a386d3cb
+          image: ghcr.io/kicadaiplayground/likec4-mcp:1.61.1-1@sha256:30a4582cffcebffc210190e40c901220e459d6c2d11a04e0bdeedba566dbde8f
           ports: [{name: mcp, containerPort: 33335}]
           readinessProbe: {httpGet: {path: /health, port: mcp}, initialDelaySeconds: 3}
           livenessProbe: {httpGet: {path: /health, port: mcp}, initialDelaySeconds: 15}

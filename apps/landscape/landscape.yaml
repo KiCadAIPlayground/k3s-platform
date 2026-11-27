@@ -18,7 +18,7 @@ spec:
         - name: nginx
           # Contains the built site (nginx-unprivileged base, pinned by digest in the Dockerfile). Bump the tag on each landscape/ change.
           # TODO: pin by digest after the first CI push.
-          image: ghcr.io/kicadaiplayground/landscape:0.1.0@sha256:eadc3d4cad5cb08f08e13a2d5b609193234d22df7d3f4e2d27c037e113a347c8
+          image: ghcr.io/kicadaiplayground/landscape:0.1.0@sha256:17d46b76284439be00cde44845b7c4327a4ef63794d89389bcee294014b6a8ed
           ports: [{name: http, containerPort: 8080}]
           readinessProbe: {httpGet: {path: /, port: http}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
