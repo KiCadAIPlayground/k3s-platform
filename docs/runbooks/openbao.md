@@ -173,3 +173,14 @@ Move from the old cluster (owner, root or a token with `sys/storage/raft/snapsho
 6. Add the new keys that did not exist on the old cluster: `cluster/cloudflare/tunnel-controller`, `cluster/cnpg/s3` (see [dns](dns.md), [cnpg](cnpg.md)).
 
 - PVC lost without a snapshot: data is lost, re-enter the secrets. The PVC uses `hcloud-retain`, so the Hetzner volume survives deleting the PVC and can be re-attached by hand.
+
+
+## Adding a secret (owner pastes it in the UI)
+
+Routine since 2026-11-27: Claude never handles secret values.
+1. Claude writes the path with every key set to `REPLACE_ME` and custom metadata (purpose, consumer, rotation), using the write-only `claude-operator` login, e.g. `bao kv put -mount=secret cluster/<app>/<name> key=REPLACE_ME` plus `bao kv metadata put -custom-metadata=purpose=... cluster/<app>/<name>`.
+2. Claude tells the owner the path and which key gets which value.
+3. Owner opens https://openbao.gedicke.dev (Cloudflare Access with Entra, then OpenBao OIDC login) → Secrets → `secret/` → the path → **Create new version** → paste → Save.
+4. Consumers must treat `REPLACE_ME` as missing and fail.
+
+UI hostname setup (owner, once on the new cluster): Cloudflare Access app for `openbao.gedicke.dev` limited to the owner/k3s-admins; add `https://openbao.gedicke.dev/ui/vault/auth/oidc/oidc/callback` to the Entra app's redirect URIs and to the OIDC role's `allowed_redirect_uris`; then remove the `disable-dns-management` line (PR).
