@@ -1,0 +1,3 @@
+# Fleet bundle: landscape. Static landscape2 site (image built by CI from apps/landscape/Dockerfile) at https://landscape.gedicke.dev.
+# OWNER ACTION: protect the hostname with Cloudflare Access (Entra), otherwise it is public.
+defaultNamespace: landscape

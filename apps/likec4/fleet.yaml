@@ -1,0 +1,3 @@
+# Fleet bundle: likec4 MCP (@likec4/mcp 1.61.1, streamable HTTP at /mcp) with the architecture/ model baked into the image.
+# Only reachable from the MCP gateway namespace. Gateway target to add (apps/mcp-gateway): see docs/runbooks/docs-platform.md.
+defaultNamespace: likec4

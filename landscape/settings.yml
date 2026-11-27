@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cncf/landscape2/refs/heads/main/docs/config/schema/settings.schema.json
+# landscape2 settings for the internal landscape (https://landscape.gedicke.dev). Reference: docs/config/settings.yml in cncf/landscape2.
+foundation: gedicke.dev
+url: https://landscape.gedicke.dev
+description: The tools behind the k3s platform, sorted by the CNCF landscape categories.
+colors:
+  color1: "rgba(0, 107, 204, 1)"
+  color2: "rgba(255, 0, 170, 1)"
+  color3: "rgba(96, 149, 214, 1)"
+  color4: "rgba(0, 42, 81, 0.7)"
+  color5: "rgba(1, 107, 204, 0.7)"
+  color6: "rgba(0, 42, 81, 0.7)"
+  color7: "rgba(180, 219, 255, 1)"
+grid_items_size: small
+groups:
+  - name: Platform
+    categories:
+      - Provisioning
+      - Runtime
+      - Orchestration & Management
+      - App Definition and Development
+      - Observability and Analysis
+  - name: Services
+    categories:
+      - Platform Services
+# no screenshot_width: the screenshot step needs headless Chrome (not worth it for an internal site)

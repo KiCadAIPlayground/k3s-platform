@@ -1,0 +1,6 @@
+# Pinned (checked on PyPI 2026-11-27). MkDocs + Material rather than Zensical: see docs/runbooks/docs-platform.md.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-d2-plugin==1.7.0
+mkdocs-likec4==1.2.2
+mkdocs-awesome-pages-plugin==2.10.1

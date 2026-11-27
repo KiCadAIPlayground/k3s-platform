@@ -1,0 +1,12 @@
+# Static landscape site: landscape2 builds landscape/ (data, settings, logos), nginx-unprivileged serves the result.
+# Build (CI later), context = REPO ROOT:
+#   docker build -f apps/landscape/Dockerfile -t ghcr.io/kicadaiplayground/landscape:<git-sha> .
+# landscape2 pinned by digest (the registry has no 1.1.0 tag; `latest` tracks main and reports 1.1.0; pulled 2026-11-27).
+FROM ghcr.io/cncf/landscape2@sha256:5057ec9d3a18bff4cc6479ffe22c1a76fbf7950659ccfafc8ddb341c70d8c21e AS build
+USER root
+COPY landscape /landscape
+RUN landscape2 build --data-file /landscape/landscape.yml --settings-file /landscape/settings.yml \
+      --logos-path /landscape/logos --output-dir /out
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+COPY --from=build /out /usr/share/nginx/html

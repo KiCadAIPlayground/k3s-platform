@@ -1,0 +1,45 @@
+# MkDocs config for the docs-site builder. It lives HERE (k3s-platform), not in the wiki repo: Wiki.js git sync would import
+# it as an attachment. build.sh assembles docs_dir = wiki checkout + architecture/ and builds with this file.
+site_name: gedicke.dev platform docs
+site_url: https://site.gedicke.dev/
+docs_dir: !ENV [DOCS_DIR, /work/docs]   # build.sh sets DOCS_DIR
+strict: false          # Wiki.js pages are edited live; a broken link must not stop the site. Set true to gate in CI.
+exclude_docs: |
+  README.md
+  .git/
+  *.c4
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Light mode}
+
+plugins:
+  - search
+  - tags
+  - awesome-pages      # optional .pages files; without them nav is folders + front matter titles, alphabetical
+  - d2:                # needs the d2 binary (in the builder image)
+      theme: 0
+      dark_theme: 200
+  - likec4:            # needs likec4 CLI + graphviz; finds architecture/likec4.config.json
+      use_dot: true
+      color_scheme: auto
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
