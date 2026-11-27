@@ -1,0 +1,41 @@
+# Zensical variant of mkdocs.yml (Zensical reads the same format but has no d2/likec4/awesome-pages plugins: diagrams are pre-rendered
+# by prerender.py). Keep the theme/nav parts in sync with mkdocs.yml. Original header follows.
+# MkDocs config for the docs-site builder. It lives HERE (k3s-platform), not in the wiki repo: Wiki.js git sync would import
+# it as an attachment. build.sh assembles docs_dir = wiki checkout + architecture/ and builds with this file.
+site_name: gedicke.dev platform docs
+site_url: https://site.gedicke.dev/
+docs_dir: docs-b      # relative to this file; build.sh copies it to $WORK
+site_dir: build-b
+strict: false          # Wiki.js pages are edited live; a broken link must not stop the site. Set true to gate in CI.
+exclude_docs: |
+  README.md
+  .git/
+  *.c4
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Light mode}
+
+plugins:
+  - search
+  - tags
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true

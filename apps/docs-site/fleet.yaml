@@ -1,0 +1,5 @@
+# Fleet bundle: docs-site. MkDocs site built from the wiki repo (+ architecture/ model) by a builder sidecar, served by nginx at
+# https://site.gedicke.dev. Runbook: docs/runbooks/docs-platform.md. Plain manifests + kustomize (ConfigMap from builder/mkdocs.yml).
+defaultNamespace: docs-site
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

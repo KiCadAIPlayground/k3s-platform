@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: kroki}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: kroki, namespace: kroki}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: kroki}}
+  template:
+    metadata:
+      labels: {app: kroki}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: kroki
+          image: docker.io/yuzutech/kroki:0.37.1@sha256:e8860a4abf233b706e8979e54266599713f254a7e695ff927c85f0c7043e34ab
+          env:
+            - {name: KROKI_SAFE_MODE, value: secure}   # the default; diagrams cannot read files or fetch URLs
+          ports: [{name: http, containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 5}
+          livenessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 20}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kroki, namespace: kroki}
+spec:
+  type: ClusterIP
+  selector: {app: kroki}
+  ports: [{name: http, port: 8000, targetPort: http}]
+---
+# Browser path for the Wiki.js block. OWNER ACTION: Cloudflare Access (Entra) in front of this hostname (placeholder name).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kroki
+  namespace: kroki
+  annotations:
+    # CUTOVER: while set, the route exists on the new tunnel but the DNS record is not touched. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: kroki.gedicke.dev   # placeholder name
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: kroki, port: {name: http}}}}
+---
+# Ingress: the docs-site builder and the tunnel connector (browsers). Wiki.js pods themselves never call Kroki (the block is client-side),
+# so namespace `docs` is not listed. Egress: none (core image renders D2 locally).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: kroki, namespace: kroki}
+spec:
+  podSelector: {matchLabels: {app: kroki}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: docs-site}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}
+      ports: [{port: 8000}]
+  egress: []

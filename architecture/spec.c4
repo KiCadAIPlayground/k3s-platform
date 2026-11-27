@@ -1,0 +1,23 @@
+specification {
+  element actor {
+    style { shape person }
+  }
+  element external {
+    style { color muted }
+  }
+  element system
+  element namespace {
+    style { opacity 15% }
+  }
+  element app
+  element mcptarget {
+    style { shape component }
+  }
+  element nodepool {
+    style { shape rectangle }
+  }
+  tag planned
+  tag mcp
+
+  relationship async
+}

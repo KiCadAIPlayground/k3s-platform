@@ -1,0 +1,5 @@
+# Fleet bundle: d2. CronJob that draws the cluster (k8s-d2 -> D2 -> SVG) and commits it into the wiki repo (assets/diagrams/cluster/).
+# Runbook: docs/runbooks/docs-platform.md (section D2). The D2 MCP is stdio-only and is NOT deployed (see the runbook).
+defaultNamespace: d2
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

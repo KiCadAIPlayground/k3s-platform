@@ -1,0 +1,48 @@
+# OPTIONAL, not listed in kustomization.yaml: commits rendered diagram SVGs (D2 sources, LikeC4 views) into the wiki repo so Wiki.js
+# shows them. Own Secret and own job, so the serving builder (docs-site Deployment) keeps a read-only credential.
+# To enable: owner creates a GitHub token (contents:write on the wiki repo only) -> `bao kv put -mount=secret cluster/docs-site/push token=@<file>`,
+# then add this file to kustomization.yaml resources and set suspend: false.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: docs-site-push, namespace: docs-site}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: docs-site-push}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/docs-site/push, property: token}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: docs-diagrams-push, namespace: docs-site}
+spec:
+  suspend: true
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: push
+              image: ghcr.io/kicadaiplayground/docs-builder:1.1.0
+              env: [{name: MODE, value: push}, {name: BRANCH, value: main}]
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 1Gi}}
+              volumeMounts:
+                - {name: work, mountPath: /work}
+                - {name: tmp, mountPath: /tmp}
+                - {name: read, mountPath: /secrets, readOnly: true}
+                - {name: push, mountPath: /push, readOnly: true}
+          volumes:
+            - {name: work, emptyDir: {}}
+            - {name: tmp, emptyDir: {}}
+            - {name: read, secret: {secretName: docs-site-git, defaultMode: 0440}}
+            - {name: push, secret: {secretName: docs-site-push, defaultMode: 0440}}

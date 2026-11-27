@@ -1,0 +1,162 @@
+# docs-site: ONE pod, TWO sites from the same content. builder sidecar (git clone -> shared pre-render -> MkDocs build AND Zensical build)
+# + one nginx-unprivileged with two server blocks (8080 = MkDocs+Material at site.gedicke.dev, 8081 = Zensical at zensical.gedicke.dev;
+# the hostname zensical.* is a placeholder). ClusterIP only; web access through Ingress + tunnel controller.
+# OWNER ACTION: put Cloudflare Access (Entra login) in front of both hostnames, otherwise they are public.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: docs-site
+---
+# Read-only credential for the wiki repo and k3s-platform (architecture/): fine-grained PAT or GitHub App token, contents:read on both.
+# OpenBao: secret/cluster/docs-site/git (token). Optional second key push-token (contents:write on the wiki repo, path
+# assets/diagrams only in practice) lets the builder commit rendered diagram SVGs back for Wiki.js. OWNER ACTION to create.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: docs-site-git, namespace: docs-site}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: docs-site-git}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/docs-site/git, property: token}}
+# The optional write token for diagram commits is a separate Secret and job: see push-job.yaml (not in kustomization.yaml).
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: docs-site-nginx, namespace: docs-site}
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      root /site/mkdocs/current;
+      index index.html;
+      absolute_redirect off;
+      location / { try_files $uri $uri/ =404; }
+      location = /healthz { access_log off; return 200 "ok\n"; }
+    }
+    server {
+      listen 8081;
+      root /site/zensical/current;
+      index index.html;
+      absolute_redirect off;
+      location / { try_files $uri $uri/ =404; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: docs-site, namespace: docs-site}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: docs-site}}
+  template:
+    metadata:
+      labels: {app: docs-site}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: builder
+          # Built by CI from apps/docs-site/builder (not built yet). TODO: pin by digest after the first push.
+          image: ghcr.io/kicadaiplayground/docs-builder:1.1.0
+          env:
+            - {name: BRANCH, value: main}
+            - {name: INTERVAL, value: "300"}
+            - {name: KROKI_URL, value: "http://kroki.kroki.svc.cluster.local:8000"}   # for ```kroki blocks in the Zensical variant
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: site, mountPath: /site}
+            - {name: work, mountPath: /work}
+            - {name: tmp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: git, mountPath: /secrets, readOnly: true}
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+          ports: [{name: mkdocs, containerPort: 8080}, {name: zensical, containerPort: 8081}]
+          readinessProbe: {httpGet: {path: /healthz, port: mkdocs}}
+          livenessProbe: {httpGet: {path: /healthz, port: mkdocs}, initialDelaySeconds: 10}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: site, mountPath: /site, readOnly: true}
+            - {name: nginx-conf, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf, readOnly: true}
+            - {name: tmp-nginx, mountPath: /tmp}
+      volumes:
+        - {name: site, emptyDir: {sizeLimit: 1Gi}}
+        - {name: work, emptyDir: {sizeLimit: 1Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
+        - {name: tmp-nginx, emptyDir: {}}
+        - {name: config, configMap: {name: docs-site-mkdocs}}
+        - {name: nginx-conf, configMap: {name: docs-site-nginx}}
+        - {name: git, secret: {secretName: docs-site-git, defaultMode: 0440}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: docs-site, namespace: docs-site}
+spec:
+  type: ClusterIP
+  selector: {app: docs-site}
+  ports: [{name: http, port: 80, targetPort: mkdocs}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: docs-site-zensical, namespace: docs-site}
+spec:
+  type: ClusterIP
+  selector: {app: docs-site}
+  ports: [{name: http, port: 80, targetPort: zensical}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docs-site
+  namespace: docs-site
+  annotations:
+    # CUTOVER: while set, the route exists on the new tunnel but the DNS record is not touched. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: site.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: docs-site, port: {name: http}}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docs-site-zensical
+  namespace: docs-site
+  annotations:
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: zensical.gedicke.dev   # placeholder name
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: docs-site-zensical, port: {name: http}}}}
+---
+# Ingress only from the tunnel connector pods; egress: DNS, the self-hosted Kroki, HTTPS to GitHub (no FQDN rules in NetworkPolicy,
+# so any public 443; private ranges and the metadata address stay blocked).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: docs-site, namespace: docs-site}
+spec:
+  podSelector: {matchLabels: {app: docs-site}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 8080}, {port: 8081}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kroki}}}]
+      ports: [{port: 8000}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443}]

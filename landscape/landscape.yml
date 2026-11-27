@@ -1,0 +1,189 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cncf/landscape2/refs/heads/main/docs/config/schema/data.schema.json
+# Our stack in the CNCF landscape2 data format. Categories follow the CNCF landscape taxonomy;
+# "Platform Services" is our own category for what the CNCF landscape does not cover.
+# Logos are monograms (logos/<slug>.svg); replace with official artwork when convenient.
+categories:
+  - name: Provisioning
+    subcategories:
+      - name: Automation & Configuration
+        items:
+          - name: hetzner-k3s
+            homepage_url: https://github.com/vitobotta/hetzner-k3s
+            logo: hetzner-k3s.svg
+            description: "Crystal CLI that provisions the k3s cluster on Hetzner Cloud (AlmaLinux 9, autoscaled burst pools)."
+          - name: Rancher
+            homepage_url: https://www.rancher.com
+            logo: rancher.svg
+            description: "Cluster management UI and API; Fleet runs inside it."
+      - name: Security & Compliance
+        items:
+          - name: Entra ID
+            homepage_url: https://www.microsoft.com/security/business/identity-access/microsoft-entra-id
+            logo: entra-id.svg
+            description: "Identity provider: SSO, groups and the MCP app roles."
+          - name: Cloudflare Access
+            homepage_url: https://www.cloudflare.com/zero-trust/products/access/
+            logo: cloudflare-access.svg
+            description: "Zero-trust login in front of web apps."
+      - name: Key Management
+        items:
+          - name: OpenBao
+            homepage_url: https://openbao.org
+            logo: openbao.svg
+            description: "Secret store, KV v2. Source of every secret in the cluster."
+          - name: External Secrets Operator
+            homepage_url: https://external-secrets.io
+            logo: external-secrets-operator.svg
+            description: "Syncs OpenBao paths into Kubernetes Secrets."
+  - name: Runtime
+    subcategories:
+      - name: Cloud Native Storage
+        items:
+          - name: Hetzner CSI
+            homepage_url: https://github.com/hetznercloud/csi-driver
+            logo: hetzner-csi.svg
+            description: "Volumes on Hetzner Cloud, StorageClass hcloud-retain."
+      - name: Container Runtime
+        items:
+          - name: containerd
+            homepage_url: https://containerd.io
+            logo: containerd.svg
+            description: "Container runtime inside k3s."
+      - name: Cloud Native Network
+        items:
+          - name: Cloudflare Tunnel
+            homepage_url: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+            logo: cloudflare-tunnel.svg
+            description: "Ingress without open ports; routes and DNS come from Ingress objects."
+  - name: Orchestration & Management
+    subcategories:
+      - name: Scheduling & Orchestration
+        items:
+          - name: k3s
+            homepage_url: https://k3s.io
+            logo: k3s.svg
+            description: "Lightweight Kubernetes distribution (SUSE)."
+      - name: Coordination & Service Discovery
+        items:
+          - name: CoreDNS
+            homepage_url: https://coredns.io
+            logo: coredns.svg
+            description: "Cluster DNS."
+      - name: API Gateway
+        items:
+          - name: agentgateway
+            homepage_url: https://agentgateway.dev
+            logo: agentgateway.svg
+            description: "MCP gateway: JWT validation, target filtering by role, credential injection."
+  - name: App Definition and Development
+    subcategories:
+      - name: Database
+        items:
+          - name: CloudNativePG
+            homepage_url: https://cloudnative-pg.io
+            logo: cloudnativepg.svg
+            description: "Postgres operator: one cluster per app, pgvector, barman backups."
+          - name: PostgreSQL
+            homepage_url: https://www.postgresql.org
+            logo: postgresql.svg
+            description: "Relational database behind Wiki.js and NetBox."
+      - name: Continuous Integration & Delivery
+        items:
+          - name: Fleet
+            homepage_url: https://fleet.rancher.io
+            logo: fleet.svg
+            description: "GitOps: deploys apps/* from the k3s-platform repo."
+          - name: GitHub
+            homepage_url: https://github.com
+            logo: github.svg
+            description: "Source hosting, Actions, container registry."
+      - name: Application Definition & Image Build
+        items:
+          - name: Helm
+            homepage_url: https://helm.sh
+            logo: helm.svg
+            description: "Package manager for Kubernetes."
+          - name: Kustomize
+            homepage_url: https://kustomize.io
+            logo: kustomize.svg
+            description: "Overlay manifests without templates."
+  - name: Observability and Analysis
+    subcategories:
+      - name: Monitoring
+        items:
+          - name: Prometheus
+            homepage_url: https://prometheus.io
+            logo: prometheus.svg
+            description: "Metrics."
+          - name: Grafana
+            homepage_url: https://grafana.com
+            logo: grafana.svg
+            description: "Dashboards."
+      - name: Logging
+        items:
+          - name: Loki
+            homepage_url: https://grafana.com/oss/loki/
+            logo: loki.svg
+            description: "Log storage."
+          - name: Alloy
+            homepage_url: https://grafana.com/oss/alloy-opentelemetry-collector/
+            logo: alloy.svg
+            description: "Collector for logs and metrics."
+      - name: Cluster Operations
+        items:
+          - name: Reloader
+            homepage_url: https://github.com/stakater/Reloader
+            logo: reloader.svg
+            description: "Restarts workloads when a Secret or ConfigMap changes."
+  - name: Platform Services
+    subcategories:
+      - name: Documentation
+        items:
+          - name: Wiki.js
+            homepage_url: https://js.wiki
+            logo: wiki-js.svg
+            description: "Editing UI with Entra login, git sync and a built-in MCP server."
+          - name: MkDocs
+            homepage_url: https://www.mkdocs.org
+            logo: mkdocs.svg
+            description: "Static site from the same wiki repo (Material theme)."
+          - name: D2
+            homepage_url: https://d2lang.com
+            logo: d2.svg
+            description: "Diagrams as code; cluster diagram rendered by a CronJob."
+          - name: LikeC4
+            homepage_url: https://likec4.dev
+            logo: likec4.svg
+            description: "Architecture as code (C4 model) with an MCP server."
+          - name: landscape2
+            homepage_url: https://github.com/cncf/landscape2
+            logo: landscape2.svg
+            description: "Builds this landscape from landscape.yml."
+      - name: Inventory & Notes
+        items:
+          - name: NetBox
+            homepage_url: https://netboxlabs.com/oss/netbox/
+            logo: netbox.svg
+            description: "Network and infrastructure source of truth."
+          - name: Part-DB
+            homepage_url: https://github.com/Part-DB/Part-DB-server
+            logo: part-db.svg
+            description: "Electronic parts inventory with an MCP endpoint."
+          - name: Logseq
+            homepage_url: https://logseq.com
+            logo: logseq.svg
+            description: "Personal notes, owner only."
+      - name: AI and Cloud Services
+        items:
+          - name: Claude Code
+            homepage_url: https://code.claude.com
+            logo: claude-code.svg
+            description: "Coding agent; local and self-hosted runner sessions."
+          - name: Hetzner Cloud
+            homepage_url: https://www.hetzner.com/cloud
+            logo: hetzner-cloud.svg
+            description: "Servers, volumes and object storage."
+          - name: Anthropic API
+            homepage_url: https://www.anthropic.com/api
+            logo: anthropic-api.svg
+            description: "Model API; runners connect outbound only."

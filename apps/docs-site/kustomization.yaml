@@ -1,0 +1,10 @@
+resources:
+  - docs-site.yaml
+configMapGenerator:
+  - name: docs-site-mkdocs
+    namespace: docs-site
+    files:
+      - mkdocs.yml=builder/mkdocs.yml
+      - mkdocs.zensical.yml=builder/mkdocs.zensical.yml
+generatorOptions:
+  disableNameSuffixHash: true   # the builder re-reads the mounted files on every cycle, no pod restart needed

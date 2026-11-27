@@ -1,0 +1,50 @@
+views {
+  view landscape {
+    title 'Landscape: people, edge, cluster and external services'
+    include owner, guests, claude, entra, github, hetzner, anthropic, cloudflare
+    include platform.*
+    autoLayout LeftRight
+  }
+
+  view cluster of platform {
+    title 'Inside the cluster (namespaces)'
+    include *
+    autoLayout LeftRight
+  }
+
+  view mcpNamespace of platform.mcp {
+    title 'MCP gateway and its targets'
+    include *
+    include platform.docs.wikijs, platform.docs.likec4, platform.data.partdb, platform.data.netbox, platform.gitops.rancher
+    include github, entra
+    autoLayout LeftRight
+  }
+
+  dynamic view identityFlow {
+    title 'Identity flow: a person reaches an MCP tool'
+    owner -> entra 'signs in (OIDC), gets a JWT with app roles'
+    owner -> claude 'hands over the JWT'
+    claude -> cloudflare 'MCP request + Bearer JWT'
+    cloudflare -> platform.mcp.gateway 'forwards'
+    platform.mcp.gateway -> entra 'verifies signature, reads roles'
+    platform.mcp.gateway -> platform.mcp.tWiki 'role mcp.wiki present: target visible'
+    autoLayout LeftRight
+  }
+
+  dynamic view mcpFlow {
+    title 'MCP flow: gateway to Wiki.js with an injected bot token'
+    claude -> platform.mcp.gateway 'tools/list, tools/call'
+    platform.mcp.gateway -> platform.mcp.tWiki 'filter targets by role'
+    platform.mcp.tWiki -> platform.docs.wikijs '/_mcp with token from OpenBao (via External Secrets)'
+    platform.docs.wikijs -> github 'git sync (5 min, two-way)'
+    autoLayout LeftRight
+  }
+
+  view burstPool {
+    title 'Burst pool: Claude runner sessions on autoscaled nodes'
+    include platform.runner.*, platform.pools.*
+    include anthropic, github, hetzner
+    include platform.mcp.gateway
+    autoLayout LeftRight
+  }
+}

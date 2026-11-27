@@ -1,0 +1,207 @@
+model {
+  // ---- people ---------------------------------------------------------------
+  owner = actor 'Owner' {
+    description 'Platform owner (admin of Entra, Cloudflare, Hetzner, the cluster).'
+  }
+  guests = actor 'Friends and guests' {
+    description 'Team members and invited friends. Read access, scoped write via Entra app roles.'
+  }
+  claude = actor 'Claude sessions' {
+    description 'Claude Code (local), claude.ai connectors and self-hosted cloud sessions.'
+  }
+
+  // ---- external services ------------------------------------------------------
+  entra = external 'Entra ID' {
+    description 'Identity provider: SSO, groups, 14 MCP app roles.'
+  }
+  github = external 'GitHub' {
+    description 'Repos: k3s-platform, wiki, atlas, runner image. Fleet pulls from here.'
+  }
+  hetzner = external 'Hetzner Cloud' {
+    description 'Servers, volumes, object storage (CNPG backups), autoscaled burst nodes.'
+  }
+  anthropic = external 'Anthropic API' {
+    description 'Model API. Self-hosted runners connect outbound only.'
+  }
+
+  // ---- edge -------------------------------------------------------------------
+  cloudflare = system 'Cloudflare tunnel' {
+    description 'Ingress without open ports. Routes and DNS are generated from Ingress objects (tunnel controller). Cloudflare Access / Entra in front of web apps.'
+  }
+
+  // ---- the cluster ------------------------------------------------------------
+  platform = system 'k3s platform cluster' {
+    description 'AlmaLinux 9, hetzner-k3s. Small always-on master plus autoscaled burst pools. GitOps with Fleet.'
+
+    pools = namespace 'Node pools' {
+      master = nodepool 'master (CPX42)' {
+        description 'Always on, schedules workloads.'
+      }
+      burstDed = nodepool 'burst-ded (CCX23)' {
+        description 'Autoscaled 0..1, label+taint workload=burst. Dedicated vCPU.'
+      }
+      burstShared = nodepool 'burst-shared (CPX42)' {
+        description 'Autoscaled 0..1, label+taint workload=burst. Shared vCPU.'
+      }
+    }
+
+    gitops = namespace 'GitOps' {
+      fleet = app 'Fleet' {
+        description 'Deploys apps/* from k3s-platform main.'
+      }
+      rancher = app 'Rancher' {
+        description 'Cluster UI and API; rancher MCP.'
+      }
+      tunnelctl = app 'Tunnel ingress controller' {
+        description 'Turns Ingress hostnames into tunnel routes and DNS records.'
+      }
+    }
+
+    secrets = namespace 'Secrets' {
+      openbao = app 'OpenBao' {
+        description 'KV v2 at secret/. Source of every secret.'
+      }
+      eso = app 'External Secrets' {
+        description 'Syncs OpenBao paths into Kubernetes Secrets.'
+      }
+      reloader = app 'Reloader'
+    }
+
+    mcp = namespace 'MCP' {
+      gateway = app 'MCP gateway' {
+        #mcp
+        description 'agentgateway. Validates the Entra JWT, filters targets by app role, injects upstream credentials.'
+      }
+      tWiki = mcptarget 'wiki' {
+        #mcp
+        description 'Read-only docs MCP (role mcp.wiki).'
+      }
+      tWikiScoped = mcptarget 'wiki-<scope>' {
+        #mcp
+        description 'Scoped write targets, expiring token (role mcp.wiki.write).'
+      }
+      tPartdb = mcptarget 'partdb' {
+        #mcp
+      }
+      tNetbox = mcptarget 'netbox' {
+        #mcp #planned
+      }
+      tLikec4 = mcptarget 'likec4' {
+        #mcp
+        description 'Architecture model queries (role mcp.likec4).'
+      }
+      tRancher = mcptarget 'rancher' {
+        #mcp
+      }
+      tGithub = mcptarget 'github' {
+        #mcp
+      }
+    }
+
+    docs = namespace 'Docs' {
+      wikijs = app 'Wiki.js 3' {
+        description 'Editing UI, Entra login, git sync to the wiki repo, built-in MCP at /_mcp.'
+      }
+      docsSite = app 'docs-site (MkDocs)' {
+        description 'Static site built from the same wiki repo. site.gedicke.dev.'
+      }
+      d2 = app 'D2 diagrams' {
+        description 'k8s-d2 CronJob renders the cluster diagram into the wiki repo.'
+      }
+      likec4 = app 'LikeC4 MCP' {
+        description '@likec4/mcp over streamable HTTP, model baked into the image.'
+      }
+      landscape = app 'Landscape' {
+        description 'landscape2 static site. landscape.gedicke.dev.'
+      }
+    }
+
+    data = namespace 'Data' {
+      cnpg = app 'CloudNativePG' {
+        description 'One Postgres cluster per app, pgvector available, barman backups to Hetzner Object Storage.'
+      }
+      netbox = app 'NetBox' {
+        #planned
+      }
+      partdb = app 'Part-DB' {
+        description 'Parts inventory with its own /mcp.'
+      }
+      logseq = app 'Logseq' {
+        description 'Personal notes, owner only.'
+      }
+    }
+
+    monitoring = namespace 'Monitoring' {
+      prometheus = app 'Prometheus'
+      grafana = app 'Grafana'
+      loki = app 'Loki'
+      alloy = app 'Alloy'
+    }
+
+    runner = namespace 'claude-runner' {
+      orchestrator = app 'Orchestrator' {
+        description 'Holds the environment key; spawns one Job per session.'
+      }
+      session = app 'Runner session (Job)' {
+        description 'One container per session, non-root, egress via allow-list proxy.'
+      }
+    }
+  }
+
+  // ---- relationships: people and identity -----------------------------------------
+  owner -> entra 'signs in, administers'
+  guests -> entra 'sign in'
+  claude -> cloudflare 'MCP over HTTPS (Bearer JWT)'
+  owner -> cloudflare 'browser: web apps'
+  guests -> cloudflare 'browser: web apps'
+  cloudflare -> platform.mcp.gateway 'mcp.gedicke.dev'
+  cloudflare -> platform.docs.wikijs 'docs.gedicke.dev'
+  cloudflare -> platform.docs.docsSite 'site.gedicke.dev'
+  cloudflare -> platform.docs.landscape 'landscape.gedicke.dev'
+  cloudflare -> platform.data.partdb 'partdb.gedicke.dev'
+  cloudflare -> entra 'Access policy: Entra login' { #planned }
+  platform.docs.wikijs -> entra 'OIDC login'
+  platform.mcp.gateway -> entra 'verifies JWT (JWKS)'
+
+  // ---- gateway targets -------------------------------------------------------------
+  platform.mcp.gateway -> platform.mcp.tWiki 'role mcp.wiki'
+  platform.mcp.gateway -> platform.mcp.tWikiScoped 'role mcp.wiki.write'
+  platform.mcp.gateway -> platform.mcp.tPartdb 'role mcp.partdb'
+  platform.mcp.gateway -> platform.mcp.tNetbox 'role mcp.netbox'
+  platform.mcp.gateway -> platform.mcp.tLikec4 'role mcp.likec4'
+  platform.mcp.gateway -> platform.mcp.tRancher 'role mcp.admin'
+  platform.mcp.gateway -> platform.mcp.tGithub 'role mcp.github'
+  platform.mcp.tWiki -> platform.docs.wikijs '/_mcp, read-only bot token'
+  platform.mcp.tWikiScoped -> platform.docs.wikijs '/_mcp, scoped bot token'
+  platform.mcp.tPartdb -> platform.data.partdb '/mcp'
+  platform.mcp.tNetbox -> platform.data.netbox 'REST'
+  platform.mcp.tLikec4 -> platform.docs.likec4 '/mcp'
+  platform.mcp.tRancher -> platform.gitops.rancher 'API'
+  platform.mcp.tGithub -> github 'API'
+
+  // ---- platform internals -----------------------------------------------------------
+  platform.gitops.fleet -> github 'pulls apps/*'
+  platform.gitops.tunnelctl -> cloudflare 'creates routes + DNS'
+  platform.secrets.eso -> platform.secrets.openbao 'reads'
+  platform.secrets.reloader -> platform.docs.wikijs 'restarts on secret change'
+  platform.docs.wikijs -> github 'git sync (wiki repo, two-way)'
+  platform.docs.docsSite -> github 'clones wiki repo (read-only)'
+  platform.docs.d2 -> github 'commits cluster diagram'
+  platform.docs.wikijs -> platform.data.cnpg 'Postgres'
+  platform.data.netbox -> platform.data.cnpg 'Postgres'
+  platform.data.cnpg -> hetzner 'barman backups (S3)'
+  platform.monitoring.alloy -> platform.monitoring.loki 'logs'
+  platform.monitoring.prometheus -> platform.monitoring.grafana 'datasource'
+  platform.monitoring.loki -> platform.monitoring.grafana 'datasource'
+  platform.pools.master -> hetzner 'server'
+  platform.pools.burstDed -> hetzner 'autoscaled server'
+  platform.pools.burstShared -> hetzner 'autoscaled server'
+
+  // ---- claude runner -----------------------------------------------------------------
+  platform.runner.orchestrator -> platform.runner.session 'spawns Job'
+  platform.runner.session -> anthropic 'outbound only (via egress proxy)'
+  platform.runner.session -> github 'git (short-lived credentials)'
+  platform.runner.session -> platform.mcp.gateway 'MCP with session role'
+  platform.runner.session -> platform.pools.burstDed 'scheduled on'
+  platform.runner.session -> platform.pools.burstShared 'scheduled on'
+}
