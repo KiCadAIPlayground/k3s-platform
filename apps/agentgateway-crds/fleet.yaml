@@ -1,0 +1,8 @@
+# Fleet bundle: agentgateway CRDs (AgentgatewayBackend, AgentgatewayPolicy, ...).
+# Prerequisite, applied by hand (Fleet can't fetch URLs), see docs/runbooks/mcp-gateway.md:
+#   kubectl apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml
+defaultNamespace: agentgateway-system
+helm:
+  releaseName: agentgateway-crds
+  chart: oci://cr.agentgateway.dev/charts/agentgateway-crds
+  version: v1.7.0

@@ -1,0 +1,60 @@
+# Image built from the org fork KiCadAIPlayground/rancher-ai-mcp (workflow kicadai-image), because upstream
+# only publishes to Rancher's private Prime registry. Bump: run the workflow with the new upstream tag, change the tag here.
+# Rancher token: Secret rancher-mcp-token (OpenBao secret/cluster/mcp/rancher), injected by the gateway as header R_token.
+# Exposed as target `rancher` in apps/mcp-gateway/gateway.yaml, only for the app role mcp.admin (k3s-admins).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rancher-mcp
+  namespace: mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: rancher-mcp}
+  template:
+    metadata:
+      labels: {app: rancher-mcp}
+    spec:
+      containers:
+        - name: rancher-mcp
+          image: ghcr.io/kicadaiplayground/rancher-ai-mcp:v1.2.0-alpha.6
+          # --insecure: this MCP server itself listens on plain HTTP (the gateway is in front)
+          args: ["/usr/local/bin/mcp", "serve", "--insecure", "--port", "9092"]
+          env:
+            # Rancher redirects plain-HTTP API calls to https; its in-cluster cert is valid for
+            # rancher.cattle-system (not .svc), so use exactly that name.
+            - name: RANCHER_URL
+              value: https://rancher.cattle-system
+          ports:
+            - {name: http, containerPort: 9092}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rancher-mcp
+  namespace: mcp
+spec:
+  selector: {app: rancher-mcp}
+  ports:
+    - {name: http, port: 9092, targetPort: http}
+---
+# The Rancher API token (acts with the owner's admin rights, owner decision 2026-11-24)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: rancher-mcp-token
+  namespace: mcp
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: rancher-mcp-token}
+  data:
+    - secretKey: token
+      remoteRef: {key: cluster/mcp/rancher, property: token}

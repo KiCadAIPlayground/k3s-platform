@@ -1,0 +1,14 @@
+# Fleet bundle: Wiki.js 3 (team wiki) at https://docs.gedicke.dev, behind Cloudflare Access (pcb-team) + Entra login.
+# Runbook: docs/runbooks/wikijs.md. Settings that live in the DB (auth strategy, git target, proxy trust) are set in the admin UI.
+defaultNamespace: docs
+helm:
+  releaseName: wiki
+  chart: oci://ghcr.io/requarks/charts/wiki
+  version: 3.6.1
+  valuesFiles:
+    - values.yaml
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+  - name: k3s-platform-apps-cnpg # the Postgres Cluster in overlay/cnpg.yaml needs the operator CRDs
+kustomize:
+  dir: overlay

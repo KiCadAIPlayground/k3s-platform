@@ -1,0 +1,10 @@
+# Applied by Fleet on top of the rendered Helm chart. Fleet ignores plain YAML next to a Helm chart,
+# so extra resources (ExternalSecrets, Valkey, the CNPG Cluster) have to come in through this overlay.
+resources:
+  - secrets.yaml
+  - datastores.yaml
+  - cnpg.yaml
+  # Backups to S3: uncomment BOTH lines once secret/cluster/cnpg/s3 and the bucket exist (docs/runbooks/cnpg.md)
+  # - cnpg-backup.yaml
+# patches:
+#   - path: cnpg-backup-patch.yaml

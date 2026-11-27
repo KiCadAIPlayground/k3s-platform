@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: token-rotation}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: token-rotator, namespace: token-rotation}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: rotate, namespace: token-rotation}
+data:
+  rotate.sh: |
+    #!/bin/sh
+    # Writes a fresh random value per listed OpenBao path, via stdin only (never argv, never echoed).
+    # Both ends of each token read the same OpenBao key, so ESO hands them the same value.
+    set -eu
+    # Empty on the new cluster: the kicad/krt bearers were the only rotation targets and KiCad is deferred.
+    # Add the OpenBao paths of tokens where both ends are ours, e.g. PATHS="cluster/mcp/foo", plus a matching
+    # update/patch line in apps/openbao/policies/token-rotator.hcl.
+    PATHS=""
+    BAO_TOKEN=$(bao write -field=token auth/kubernetes/login role=token-rotator jwt=@/var/run/secrets/kubernetes.io/serviceaccount/token)
+    export BAO_TOKEN
+    for p in $PATHS; do
+      head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' | bao kv patch -mount=secret "$p" token=- >/dev/null
+      echo "rotated $p"
+    done
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: rotate-tokens, namespace: token-rotation}
+spec:
+  suspend: true # owner: unsuspend after bao-k8s-roles.sh --apply and a manual test run (docs/runbooks/openbao.md)
+  schedule: "0 3 1 * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: token-rotator
+          restartPolicy: Never
+          securityContext: {runAsNonRoot: true, runAsUser: 100, runAsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: rotate
+              image: quay.io/openbao/openbao@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 # 2.7.3, same as the server
+              command: ["/bin/sh", "/scripts/rotate.sh"]
+              env:
+                - {name: BAO_ADDR, value: "http://openbao.openbao.svc:8200"}
+                - {name: HOME, value: /tmp}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: scripts
+              configMap: {name: rotate}
+            - name: tmp
+              emptyDir: {}

@@ -1,0 +1,76 @@
+# grafana/mcp-grafana 2.4.0 (official), streamable HTTP on :8000/mcp, as target `grafana` of the gateway
+# (apps/mcp-gateway/gateway.yaml, roles mcp.grafana / mcp.admin only: logs can contain sensitive data).
+# Read-only twice: --disable-write removes every write tool, and the service account has role Viewer.
+# Not exposed outside the cluster; only the gateway talks to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana-mcp
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: grafana-mcp}
+  template:
+    metadata:
+      labels: {app: grafana-mcp}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: grafana-mcp
+          image: docker.io/grafana/mcp-grafana:2.4.0
+          args:
+            - -t
+            - streamable-http
+            - --address
+            - 0.0.0.0:8000
+            # Host header validation defaults to loopback; behind the gateway the Host is the Service name
+            - --allowed-hosts
+            - "*"
+            - --disable-write
+            - --log-tool-calls
+          env:
+            - name: GRAFANA_URL
+              value: http://kps-grafana.monitoring.svc.cluster.local
+            - name: GRAFANA_SERVICE_ACCOUNT_TOKEN
+              valueFrom: {secretKeyRef: {name: grafana-mcp-token, key: token}}
+          ports:
+            - {name: http, containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http, httpHeaders: [{name: Host, value: "localhost:8000"}]}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-mcp
+  namespace: monitoring
+spec:
+  selector: {app: grafana-mcp}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+# grafana-mcp has no caller auth: only the gateway (namespace mcp) may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana-mcp-from-gateway
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels: {app: grafana-mcp}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: mcp}
+      ports:
+        - {port: 8000}

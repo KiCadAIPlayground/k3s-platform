@@ -1,0 +1,21 @@
+# Fleet bundle: cert-manager, only needed by the CNPG barman-cloud plugin (it issues the plugin's mTLS certificates).
+# Nothing else uses it: TLS ends at Cloudflare, no Let's Encrypt.
+defaultNamespace: cert-manager
+helm:
+  releaseName: cert-manager
+  repo: https://charts.jetstack.io
+  chart: cert-manager
+  version: v1.21.3
+  values:
+    crds: {enabled: true, keep: true}
+    resources:
+      requests: {cpu: 10m, memory: 48Mi}
+      limits: {memory: 128Mi}
+    cainjector:
+      resources:
+        requests: {cpu: 10m, memory: 64Mi}
+        limits: {memory: 192Mi}
+    webhook:
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {memory: 96Mi}

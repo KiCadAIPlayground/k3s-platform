@@ -1,0 +1,18 @@
+# Fleet bundle: kube-prometheus-stack (Prometheus, Alertmanager, Grafana, operator, kube-state-metrics, node-exporter)
+# in namespace `monitoring`; Grafana at https://grafana.gedicke.dev (Entra SSO). Runbook: docs/runbooks/monitoring.md.
+# The overlay adds the ExternalSecrets, the Grafana MCP server and the (disabled) long-term storage templates.
+# apps/loki and apps/alloy depend on this bundle (CRDs, namespace).
+defaultNamespace: monitoring
+helm:
+  releaseName: kps
+  chart: kube-prometheus-stack
+  repo: https://prometheus-community.github.io/helm-charts
+  version: 94.1.0
+  # large CRDs and a StatefulSet from the operator: give Helm time
+  timeoutSeconds: 600
+  valuesFiles:
+    - values.yaml
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+kustomize:
+  dir: overlay

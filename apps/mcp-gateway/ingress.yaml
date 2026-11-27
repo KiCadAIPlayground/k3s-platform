@@ -1,0 +1,17 @@
+# Hostname -> gateway Service (created by agentgateway for Gateway `mcp-gateway`, ClusterIP, see gateway.yaml).
+# Served by the Cloudflare tunnel controller (apps/tunnel-controller); no other way in.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mcp-gateway
+  namespace: mcp
+  annotations:
+    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: mcp.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: mcp-gateway, port: {number: 80}}}}

@@ -1,0 +1,5 @@
+# Fleet bundle: the OpenBao ClusterSecretStore and the ExternalSecrets for cluster secrets.
+# Needs the ESO CRDs, so it waits for the external-secrets bundle.
+defaultNamespace: external-secrets
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

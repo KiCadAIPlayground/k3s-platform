@@ -1,0 +1,87 @@
+---
+# hetzner-k3s config for the real platform cluster. Create/delete: docs/bootstrap.md.
+# Secrets are never in this file: HCLOUD_TOKEN and TAILSCALE_AUTH_KEY come from the environment.
+# Token comes from the HCLOUD_TOKEN env var, never put it in this file.
+cluster_name: k3s-platform
+kubeconfig_path: "./kubeconfig" # gitignored, see .gitignore
+k3s_version: v1.36.6+k3s1 # Rancher v2.15.3 certifies k3s 1.34-1.36; keep the autoscaler tag below on the same minor
+config_format_version: 1
+
+# AlmaLinux 9 for the masters AND for nodes the autoscaler creates (it reads autoscaling_image, not image).
+# SELinux is enforcing; hetzner-k3s installs k3s-selinux. gVisor is not available on RHEL-family images.
+image: alma-9
+autoscaling_image: alma-9
+
+networking:
+  ssh:
+    port: 22
+    use_agent: false
+    public_key_path: "~/.ssh/id_ed25519.pub" # key paths only, the keys stay on the owner's Mac
+    private_key_path: "~/.ssh/id_ed25519"
+  tailscale:
+    enabled: true
+    hostname_suffix: "taila8accf.ts.net" # admin console > DNS; auth key comes from TAILSCALE_AUTH_KEY
+  allowed_networks:
+    ssh:
+      - 10.0.0.0/8 # closes public SSH; access goes over the tailnet
+    api:
+      - 10.0.0.0/8 # same for 6443
+  node_port_firewall_enabled: false # traffic comes in via the Cloudflare tunnel, no NodePorts needed
+  public_network:
+    ipv4: true # public IPv4 + IPv6 as on the old cluster (image pulls, tunnel egress)
+    ipv6: true
+  private_network:
+    enabled: true
+    subnet: 10.0.0.0/16
+  cni:
+    enabled: true
+    encryption: false
+    mode: flannel
+
+schedule_workloads_on_masters: true # one always-on node: control plane, Rancher and all apps run here
+
+masters_pool:
+  instance_type: cpx42 # 8 vCPU / 16 GB, shared; CX/CAX are sold out in the EU
+  instance_count: 1 # not HA on purpose (single node, rebuild instead of repair)
+  locations:
+    - hel1
+
+# Burst pools: scale to zero, a node only exists (and costs) while a pod with the toleration needs it.
+# Workloads select them with nodeSelector workload=burst and tolerate the taint workload=burst:NoSchedule.
+worker_node_pools:
+  - name: burst-ded
+    instance_type: ccx23 # dedicated vCPU (4 vCPU / 16 GB), for GPU-less desktop streaming tests
+    location: hel1
+    labels:
+      - key: workload
+        value: burst
+    taints:
+      - key: workload
+        value: burst:NoSchedule # hetzner-k3s syntax: "<value>:<effect>" in the value field
+    autoscaling:
+      enabled: true
+      min_instances: 0
+      max_instances: 1
+  - name: burst-shared
+    instance_type: cpx42 # shared vCPU, cheaper per hour than ccx23
+    location: hel1
+    labels:
+      - key: workload
+        value: burst
+    taints:
+      - key: workload
+        value: burst:NoSchedule
+    autoscaling:
+      enabled: true
+      min_instances: 0
+      max_instances: 1
+
+addons:
+  metrics_server:
+    enabled: true # kubectl top; replaces the apps/metrics-server bundle of the old PR #57
+  cluster_autoscaler:
+    enabled: true
+    container_image_tag: v1.36.2 # MUST match the k3s/Kubernetes minor (1.36); the bundled default is older
+    scale_down_delay_after_add: "10m" # a burst node idles about 10 minutes, then goes back to 0
+
+protect_against_deletion: true # hetzner-k3s delete refuses until this is set to false

@@ -1,0 +1,13 @@
+# Fleet bundle: Part-DB Helm release, same as the manual `helm upgrade --install` in values.yaml.
+# Secret `partdb-app-secret` comes from OpenBao via External Secrets (apps/external-secrets-config).
+defaultNamespace: partdb
+helm:
+  releaseName: partdb
+  repo: https://part-db.github.io/helm-charts
+  chart: part-db
+  version: 0.1.2
+  valuesFiles:
+    - values.yaml
+# Post-render patches for what the chart can't do (extra config file mount)
+kustomize:
+  dir: overlay

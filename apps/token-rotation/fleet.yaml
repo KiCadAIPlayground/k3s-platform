@@ -1,0 +1,3 @@
+# Fleet bundle: monthly rotation of the bearers where both ends are ours (none yet: KiCad is deferred). Starts suspended.
+# Needs the OpenBao k8s-auth role token-rotator (scripts/bao-k8s-roles.sh --apply). Runbook: docs/runbooks/openbao.md
+defaultNamespace: token-rotation

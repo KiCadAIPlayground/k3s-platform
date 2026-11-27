@@ -1,0 +1,28 @@
+# DISABLED (not listed in kustomization.yaml). Thanos sidecar object storage config, Hetzner Object Storage (S3-compatible).
+# Owner steps first: bucket (e.g. k3s-thanos, region hel1, same location as the node), access key pair, then write to OpenBao
+#   secret/cluster/monitoring/thanos-objstore  keys: access_key, secret_key, bucket, endpoint (e.g. hel1.your-objectstorage.com)
+# Then: uncomment this file in kustomization.yaml, the `thanos:` block and thanosService/thanosServiceMonitor in ../values.yaml.
+# Not enough alone: querier, store gateway and compactor are separate Deployments (docs/runbooks/monitoring.md).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: thanos-objstore, namespace: monitoring}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target:
+    name: thanos-objstore
+    template:
+      data:
+        objstore.yml: |
+          type: S3
+          config:
+            bucket: "{{ .bucket }}"
+            endpoint: "{{ .endpoint }}"
+            access_key: "{{ .access_key }}"
+            secret_key: "{{ .secret_key }}"
+            # Hetzner supports path-style and virtual-hosted; keep the default (virtual-hosted)
+  data:
+    - {secretKey: bucket, remoteRef: {key: cluster/monitoring/thanos-objstore, property: bucket}}
+    - {secretKey: endpoint, remoteRef: {key: cluster/monitoring/thanos-objstore, property: endpoint}}
+    - {secretKey: access_key, remoteRef: {key: cluster/monitoring/thanos-objstore, property: access_key}}
+    - {secretKey: secret_key, remoteRef: {key: cluster/monitoring/thanos-objstore, property: secret_key}}

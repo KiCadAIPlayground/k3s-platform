@@ -1,0 +1,8 @@
+# Fleet bundle: agentgateway control plane (turns Gateway API + agentgateway resources into proxy config).
+defaultNamespace: agentgateway-system
+helm:
+  releaseName: agentgateway
+  chart: oci://cr.agentgateway.dev/charts/agentgateway
+  version: v1.7.0
+dependsOn:
+  - name: k3s-platform-apps-agentgateway-crds

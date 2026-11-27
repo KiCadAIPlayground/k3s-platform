@@ -1,0 +1,20 @@
+# Fleet bundle: External Secrets Operator, syncs OpenBao entries into Kubernetes Secrets.
+defaultNamespace: external-secrets
+helm:
+  releaseName: external-secrets
+  repo: https://charts.external-secrets.io
+  chart: external-secrets
+  version: 2.15.0
+  values:
+    installCRDs: true
+    resources:
+      requests: {cpu: 10m, memory: 48Mi}
+      limits: {memory: 192Mi}
+    webhook:
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {memory: 128Mi}
+    certController:
+      resources:
+        requests: {cpu: 10m, memory: 48Mi}
+        limits: {memory: 128Mi}

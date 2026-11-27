@@ -1,0 +1,3 @@
+# Applied by Fleet on top of the rendered Helm chart: the ExternalSecret with the Cloudflare credentials.
+resources:
+  - secrets.yaml

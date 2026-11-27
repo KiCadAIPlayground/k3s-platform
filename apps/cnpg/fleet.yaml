@@ -1,0 +1,15 @@
+# Fleet bundle: CloudNativePG operator (chart 0.29.2, operator 1.30.2). The Postgres Clusters themselves live in the
+# bundle of their app (apps/netbox/overlay/cnpg.yaml, apps/wikijs/overlay/cnpg.yaml), next to the app's namespace and secrets.
+# Runbook: docs/runbooks/cnpg.md
+defaultNamespace: cnpg-system
+helm:
+  releaseName: cnpg
+  repo: https://cloudnative-pg.github.io/charts
+  chart: cloudnative-pg
+  version: 0.29.2
+  values:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {memory: 256Mi}
+    monitoring:
+      podMonitorEnabled: false # Prometheus operator CRDs come with apps/monitoring; flip on once that bundle runs

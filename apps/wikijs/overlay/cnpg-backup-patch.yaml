@@ -1,0 +1,12 @@
+# Adds WAL archiving through the barman-cloud plugin to the Cluster. Part of the backup switch, see cnpg-backup.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: wiki-db
+  namespace: docs
+spec:
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: wiki-db-s3

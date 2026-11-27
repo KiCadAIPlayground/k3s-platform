@@ -1,0 +1,45 @@
+fullnameOverride: wiki # Service wiki.docs.svc:80
+image:
+  tag: "3.6.1"
+admin:
+  # local break-glass admin; the team logs in with Entra
+  email: wiki-admin@gedicke.dev
+  existingSecret: wikijs-admin
+resources:
+  requests: {cpu: 50m, memory: 384Mi}
+  limits: {memory: 1Gi}
+# SSH key for the git storage target (KiCadAIPlayground/wiki, deploy key with write).
+# In the admin UI: Storage -> Git -> SSH key mode "path": /etc/wiki-git/ssh-privatekey
+volumes:
+  - name: gitkey
+    secret:
+      secretName: wikijs-gitkey
+      defaultMode: 0400
+volumeMounts:
+  - name: gitkey
+    mountPath: /etc/wiki-git
+    readOnly: true
+# Hostname lives here; the tunnel controller (apps/tunnel-controller) creates the route and the DNS record
+ingress:
+  enabled: true
+  className: cloudflare-tunnel
+  annotations:
+    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  hosts:
+    - host: docs.gedicke.dev
+      paths:
+        - path: /
+          pathType: Prefix
+# No bundled PostgreSQL: the database is the CloudNativePG Cluster wiki-db (overlay/cnpg.yaml, operator in apps/cnpg).
+postgresql:
+  enabled: false
+externalDatabase:
+  connectionString:
+    existingSecret: wiki-db-app # created by CNPG, key `uri` (postgresql://wiki:<pw>@wiki-db-rw:5432/wiki)
+    existingSecretKey: uri
+  schema: wiki
+  # TLS to the database is off on purpose: the chart would mount the whole Secret wiki-db-ca, and CNPG's <cluster>-ca
+  # Secret also holds the CA private key (ca.key). Traffic stays on the pod network. Revisit with a ca.crt-only copy.
+  ssl:
+    enabled: false

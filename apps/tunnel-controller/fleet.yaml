@@ -1,0 +1,17 @@
+# Fleet bundle: Cloudflare Tunnel ingress controller (STRRL/cloudflare-tunnel-ingress-controller, chart/app 0.1.0, 2026-08).
+# Replaces the hand-written cloudflared Deployment: an Ingress with ingressClassName cloudflare-tunnel is all an app needs;
+# the controller creates the tunnel (if missing), the route and the proxied CNAME in Cloudflare, and runs the connector pods.
+# Credentials: ExternalSecret cloudflare-tunnel (overlay) from OpenBao secret/cluster/cloudflare/tunnel-controller.
+# Runbook: docs/runbooks/dns.md. Namespace is the one the controller runs the connector in.
+defaultNamespace: cloudflare-tunnel
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+helm:
+  releaseName: tunnel-controller
+  repo: https://helm.strrl.dev
+  chart: cloudflare-tunnel-ingress-controller
+  version: 0.1.0
+  valuesFiles:
+    - values.yaml
+kustomize:
+  dir: overlay

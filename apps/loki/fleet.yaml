@@ -1,0 +1,13 @@
+# Fleet bundle: Loki (log store) in SingleBinary mode with filesystem storage, namespace `monitoring`.
+# Grafana (apps/monitoring) reads it at http://loki.monitoring.svc:3100, Alloy (apps/alloy) writes to it.
+# Depends on apps/monitoring only for the namespace; no ServiceMonitor is created here.
+defaultNamespace: monitoring
+helm:
+  releaseName: loki
+  chart: loki
+  repo: https://grafana.github.io/helm-charts
+  version: 7.7.0
+  valuesFiles:
+    - values.yaml
+dependsOn:
+  - name: k3s-platform-apps-monitoring

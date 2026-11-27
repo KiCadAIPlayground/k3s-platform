@@ -1,0 +1,90 @@
+# Part-DB at https://partdb.gedicke.dev (public, via the Cloudflare tunnel controller Ingress below).
+# Install / upgrade:
+#   helm upgrade --install partdb part-db/part-db --version 0.1.2 -n partdb -f apps/partdb/values.yaml (or via Fleet: fleet.yaml)
+# Secret `partdb-app-secret` (APP_SECRET, SAML SP key/cert, OAuth key) comes from OpenBao via External Secrets.
+fullnameOverride: partdb # service: partdb.partdb.svc:80
+
+image:
+  registry: docker.io
+  repository: jbtronics/part-db1
+  tag: v2.21.2
+  pullPolicy: IfNotPresent
+
+app:
+  url: https://partdb.gedicke.dev
+  tz: Europe/Berlin
+  currency: EUR
+
+# The chart sets no APP_SECRET, so the image default would sign sessions and CSRF tokens.
+extraVars:
+  - name: APP_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: partdb-app-secret
+        key: APP_SECRET
+  # SSO with Entra ID via SAML (Entra enterprise app "Part-DB (k3s)", docs/runbooks/partdb.md)
+  - name: SAML_ENABLED
+    value: "1"
+  - name: SAML_BEHIND_PROXY
+    value: "1"
+  - name: SAML_SP_ENTITY_ID
+    value: https://partdb.gedicke.dev/sp
+  - name: SAML_SP_PRIVATE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: partdb-app-secret
+        key: SAML_SP_PRIVATE_KEY
+  - name: SAML_SP_X509_CERT
+    valueFrom:
+      secretKeyRef:
+        name: partdb-app-secret
+        key: SAML_SP_X509_CERT
+  - name: SAML_IDP_ENTITY_ID
+    value: https://sts.windows.net/e32ddde1-023a-4b9b-8224-04d7968fc9d1/
+  - name: SAML_IDP_SINGLE_SIGN_ON_SERVICE
+    value: https://login.microsoftonline.com/e32ddde1-023a-4b9b-8224-04d7968fc9d1/saml2
+  - name: SAML_IDP_SINGLE_LOGOUT_SERVICE
+    value: https://login.microsoftonline.com/e32ddde1-023a-4b9b-8224-04d7968fc9d1/saml2
+  # Entra token-signing cert of the enterprise app, valid until 2029-11-24 (public, not a secret)
+  - name: SAML_IDP_X509_CERT
+    value: MIICujCCAaKgAwIBAgIIdfpDzQen5DMwDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwScGFydGRiLmdlZGlja2UuZGV2MB4XDTI2MTEyNDAxMTczNFoXDTI5MTEyNDAwMDAwMFowHTEbMBkGA1UEAwwScGFydGRiLmdlZGlja2UuZGV2MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwMIo0e4SGOjRDv9nGaKhmijDp+Sme6C9Nz9Q4Z2qX8WNre7o31gwCgp+m1cgQEqsaKwtLnBBMiM+CiYh6XHeshrUE2eNGx3kaQd71uvbJODaNeFO3PeHIYSZZk6YE9O/KU+Uh7A5x2JQzyPJnTXHaz+SXUjWmOUcBEEWRiiRr9faKtsD10oeKHuDaTov5N7RmY00CWzBwrE3Uqz6UPO0Ns5Q3LMBYujkVJ5zfkatQHKxMTEzpl2ytvM7gN8Jb3pWbAyZ+Gy6NgtW3N+2faekQmQyA6xmCyNDl5Ts/kmRrMj2Fg+M+C8Q54UAxm321wLE3fV3zgol5lPDaqePo2ZfQwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBnEblnwZKEMtYK9VEtFGwx1Ml8UM6hf55Xn9MNvVn15zRYWTZAp7gdEnwOvqGHrR8neKl11kh4HODoZy3DAjUEgSsRnLL8B7t/JyRTiQkeQbCgOno4/1+vL2xOlmBOJUMbtq/paqofeHv/7tJVekGHjPgpP7W6meRN73fxLSrnxlOj1LzXSoMyFEENdCaAdxxvZZ/vVvsh95vJz9h2cReV0uSHyCAWvdmJa22/cNP0/TbmreKODUQlRhc/TDLlDKw5U5UVBu0Q9igpFA5jQCYPI5cXhewbLykegqBlcXQcr0Ugu2IARadcikOnR2V5kQc1NnuZReXgIIuSTDusyh+y
+  # Entra app roles -> Part-DB group ids (1 admins, 3 users, 2 readonly); first match wins
+  - name: SAML_ROLE_MAPPING
+    value: '{"partdb.admin": 1, "partdb.editor": 3, "*": 2}'
+  # OAuth2 server for MCP clients (login goes through SAML), plus the built-in MCP server with write tools
+  - name: OAUTH_SERVER_ENABLED
+    value: "1"
+  - name: OAUTH_DCR_ENABLED
+    value: "1"
+  - name: OAUTH2_ENCRYPTION_KEY
+    valueFrom:
+      secretKeyRef:
+        name: partdb-app-secret
+        key: OAUTH2_ENCRYPTION_KEY
+  - name: MCP_ENABLED
+    value: "1"
+  - name: MCP_EDITING_ENABLED
+    value: "1"
+
+resources:
+  requests: {cpu: 20m, memory: 128Mi}
+  limits: {memory: 512Mi}
+
+persistence:
+  size: 10Gi # Hetzner volumes are billed at 10Gi minimum anyway
+  storageClass: hcloud-retain # explicit (chart key is storageClass, not storageClassName): survives deleting the PVC
+
+# Hostname lives here; the tunnel controller (apps/tunnel-controller) creates the route and the DNS record
+ingress:
+  enabled: true
+  className: cloudflare-tunnel
+  hostname: partdb.gedicke.dev
+  annotations:
+    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+
+# Becomes TRUSTED_PROXIES; the tunnel connector reaches the pod from the 10.244.0.0/16 pod network.
+service:
+  type: ClusterIP
+  LoadBalancerSourceRanges:
+    - 10.0.0.0/8

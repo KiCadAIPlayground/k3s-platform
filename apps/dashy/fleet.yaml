@@ -1,0 +1,3 @@
+# Fleet bundle: Dashy landing page at https://home.gedicke.dev (public tiles for guests, all tiles after Entra login).
+# Hostname comes from ingress at the bottom of dashy.yaml (tunnel controller).
+defaultNamespace: dashy
