@@ -3,8 +3,21 @@ injector:
 csi:
   enabled: false
 ui:
-  enabled: true # ClusterIP only; reach it via kubectl port-forward over Tailscale
+  enabled: true # served at https://openbao.gedicke.dev (server.ingress below), still ClusterIP inside
 server:
+  # Web UI for the owner (secrets are pasted here, see docs/runbooks/openbao.md "Adding a secret").
+  # Behind Cloudflare Access (Entra, owner/k3s-admins only) plus OpenBao's own OIDC login.
+  ingress:
+    enabled: true
+    ingressClassName: cloudflare-tunnel
+    annotations:
+      # CUTOVER: see docs/runbooks/dns.md; new hostname, nothing to move, delete the line once Access is set up
+      cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+    activeService: true
+    pathType: Prefix
+    hosts:
+      - host: openbao.gedicke.dev
+        paths: []
   resources:
     requests:
       cpu: 50m
