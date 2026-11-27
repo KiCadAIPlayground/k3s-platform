@@ -152,9 +152,7 @@ kind: Ingress
 metadata:
   name: logseq-web
   namespace: logseq
-  annotations:
-    # no DNS until the Cloudflare Access app exists (OpenTofu, infra/cloudflare): owner only
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  annotations: {}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
@@ -168,9 +166,7 @@ kind: Ingress
 metadata:
   name: logseq-desktop
   namespace: logseq
-  annotations:
-    # no DNS until the Cloudflare Access app exists (OpenTofu, infra/cloudflare): owner only
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  annotations: {}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:

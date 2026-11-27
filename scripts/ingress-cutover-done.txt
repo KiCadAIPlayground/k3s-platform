@@ -5,3 +5,7 @@ default/partdb
 default/wiki
 default/rancher
 default/homarr
+kicad/kicad
+logseq/logseq-desktop
+logseq/logseq-web
+openbao/openbao

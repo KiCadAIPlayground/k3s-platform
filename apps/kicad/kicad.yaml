@@ -316,9 +316,7 @@ kind: Ingress
 metadata:
   name: kicad
   namespace: kicad
-  annotations:
-    # CUTOVER: no DNS until the Cloudflare Access app kicad.gedicke.dev exists (OpenTofu). The desktop has no login of its own.
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  annotations: {}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
