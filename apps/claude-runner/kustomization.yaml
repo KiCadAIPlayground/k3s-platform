@@ -1,0 +1,7 @@
+resources:
+  - claude-runner.yaml
+configMapGenerator:
+  - name: egress-proxy-conf
+    namespace: claude-runner
+    files:
+      - squid.conf

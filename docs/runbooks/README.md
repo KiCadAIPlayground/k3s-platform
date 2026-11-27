@@ -8,5 +8,6 @@
 - [dns](dns.md): hostnames from Ingress, tunnel controller, per-hostname cutover
 - [cnpg](cnpg.md): CloudNativePG, pgvector image, S3 backups
 - [partdb](partdb.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
+- [claude-runner](claude-runner.md): self-hosted Claude Code environment, egress proxy, owner steps, drain
 
 Fresh cluster: [../bootstrap.md](../bootstrap.md).
