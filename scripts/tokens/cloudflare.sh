@@ -4,7 +4,7 @@
 # tunnel-controller = the one token apps/tunnel-controller needs (Account: Cloudflare Tunnel Edit + Zone gedicke.dev: DNS Edit, Zone Read).
 # Needs: CF_ACCOUNT_ID, CF_ZONE_ID (gedicke.dev) in the environment (not secrets), and a bootstrap token with "API Tokens: Edit"
 # in ~/.config/cloudflare-bootstrap-token (mode 600, Mac only). The new token value goes to a 600 file
-# ~/.config/cloudflare-<profile>-token, or with --bao to OpenBao secret/cluster/cloudflare/<profile> (key token), via stdin.
+# ~/.config/cloudflare-<profile>-token, or with --bao to OpenBao secret/cluster/cloudflare/<profile> (key api_token, as apps/tunnel-controller expects), via stdin.
 # The value is never printed. Lifetime: DAYS (default 90).
 set -euo pipefail
 profile=${1:?usage: cloudflare.sh tunnel-controller|tunnel|dns|access [--apply] [--bao]}; shift
