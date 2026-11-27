@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/cncf/landscape2/refs/heads/main/docs/config/schema/data.schema.json
 # Our stack in the CNCF landscape2 data format. Categories follow the CNCF landscape taxonomy;
 # "Platform Services" is our own category for what the CNCF landscape does not cover.
-# Logos are monograms (logos/<slug>.svg); replace with official artwork when convenient.
+# Logos (logos/<slug>.svg): official artwork from the CNCF landscape (cncf/landscape hosted_logos), dashboard-icons,
+# simple-icons or the project repo; monograms only where none exists (Kroki, Zensical, Dashy, Squid, Reloader).
 categories:
   - name: Provisioning
     subcategories:
