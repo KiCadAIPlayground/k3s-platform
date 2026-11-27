@@ -127,7 +127,7 @@ grafana:
   sidecar:
     resources:
       requests: {cpu: 5m, memory: 48Mi}
-      limits: {memory: 64Mi}
+      limits: {memory: 256Mi} # 64Mi OOM-killed both sidecars (exit 137)
   admin:
     existingSecret: grafana-admin # OpenBao secret/cluster/grafana/admin (keys admin-user, admin-password): break-glass
     userKey: admin-user
