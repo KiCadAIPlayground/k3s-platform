@@ -64,7 +64,7 @@ Add a person: put them in `pcb-team` (or `k3s-admins`), nothing else.
 
 ## Connect a client
 - Claude Code: `claude mcp add --transport http k3s https://mcp.gedicke.dev/team/mcp`, then `/mcp` -> authenticate (verified end to end). The gateway answers dynamic client registration with the Entra appId, so no client ID is needed. Teams normally get this through the `pcb-team` plugin, see the `claude-plugins` repo.
-- VS Code / Insiders (built-in MCP, Copilot agent mode): install link in Dashy, or `MCP: Add Server` -> HTTP -> the URL. Verified. The links are in Dashy.
+- VS Code / Insiders (built-in MCP, Copilot agent mode): install link on the Homarr board, or `MCP: Add Server` -> HTTP -> the URL. Verified. The links go on the Homarr board.
 - claude.ai: Settings -> Connectors -> Add custom connector -> `https://mcp.gedicke.dev/team/mcp`. **Untested.**
 
 ## Checks

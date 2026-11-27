@@ -106,7 +106,7 @@ kubectl get externalsecrets -A                     # SecretSynced (the ones whos
 Then, in the order Fleet brings them up (watch `kubectl -n fleet-local get bundles`):
 1. **tunnel controller** (`apps/tunnel-controller`): needs `cluster/cloudflare/tunnel-controller`. `kubectl -n cloudflare-tunnel get pods` (controller + connector). It creates the tunnel `k3s-platform`. No hostname moves by itself: every Ingress carries `disable-dns-management: "true"` until its cutover PR ([dns](runbooks/dns.md)), so the old cluster keeps serving.
 2. **cert-manager, CNPG operator, barman plugin**, then **Wiki.js** (`apps/wikijs`, with its CNPG Cluster `wiki-db`). Wiki.js settings live in its database (Entra login, git sync to `KiCadAIPlayground/wiki`): configure in the admin UI, until `scripts/wiki-bootstrap.sh` (docs-tooling PR) exists.
-3. **MCP gateway** (`agentgateway-crds`, `agentgateway`, `mcp-gateway`, `mcp-rancher`), **Part-DB**, **Dashy**, **NetBox**, **Logseq**, **monitoring/Loki/Alloy**, reloader, token-rotation (suspended).
+3. **MCP gateway** (`agentgateway-crds`, `agentgateway`, `mcp-gateway`, `mcp-rancher`), **Part-DB**, **Homarr**, **NetBox**, **Logseq**, **monitoring/Loki/Alloy**, reloader, token-rotation (suspended).
 4. Move hostnames per app (PR removing the annotation, [dns](runbooks/dns.md)), check SSO login, then the next.
 5. **OWNER**, once, after the first CNPG backups are wanted: create the bucket and `cluster/cnpg/s3`, enable the backup files ([cnpg](runbooks/cnpg.md)).
 
@@ -132,7 +132,7 @@ All Fleet bundles Ready; `kubectl get externalsecrets -A` all `SecretSynced`; `k
 | cert-manager | 144 | 416 |
 | cnpg | 128 | 256 |
 | cnpg-barman-plugin | 32 | 128 |
-| dashy | 128 | 256 |
+| homarr | 256 | 768 |
 | external-secrets | 128 | 448 |
 | logseq | 1184 | 3712 |
 | loki | 384 | 512 |

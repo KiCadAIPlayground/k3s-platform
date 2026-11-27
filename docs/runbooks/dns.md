@@ -11,7 +11,7 @@ Hostnames live in each app's `Ingress` (`ingressClassName: cloudflare-tunnel`). 
 | Controller, class `cloudflare-tunnel`, namespace `cloudflare-tunnel` | `apps/tunnel-controller` |
 | Credentials: Secret `cloudflare-tunnel` (keys `api_token`, `account_id`, `tunnel_name`) | ExternalSecret from OpenBao `secret/cluster/cloudflare/tunnel-controller` (`api_token`, `account_id`); tunnel name `k3s-platform` is a literal in the ExternalSecret |
 | Token | `scripts/tokens/cloudflare.sh tunnel-controller [--apply --bao]`: Account Cloudflare Tunnel Edit plus zone `gedicke.dev` DNS Edit and Zone Read, expiring (90 days default) |
-| Hostnames | `Ingress` objects: partdb, docs (Wiki.js), home (Dashy), mcp (gateway), netbox, grafana, logseq, notes, rancher (all `*.gedicke.dev`) |
+| Hostnames | `Ingress` objects: partdb, docs (Wiki.js), home (Homarr), mcp (gateway), netbox, grafana, logseq, notes, rancher (all `*.gedicke.dev`) |
 
 The controller creates the **new** tunnel `k3s-platform` itself if it does not exist (`tunnel_name`). The old tunnel `k3s` keeps serving the old cluster untouched.
 

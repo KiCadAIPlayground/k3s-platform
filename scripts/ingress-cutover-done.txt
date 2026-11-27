@@ -4,3 +4,4 @@ mcp/mcp-gateway
 default/partdb
 default/wiki
 default/rancher
+default/homarr

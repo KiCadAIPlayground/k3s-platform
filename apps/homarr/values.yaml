@@ -1,0 +1,45 @@
+# Homarr chart 8.44.0 (app v2.14.0). SQLite on a PVC: single replica, no Postgres needed (the chart supports it, but
+# a CNPG Cluster + backup wiring is more moving parts than one small dashboard DB warrants; the PVC is hcloud-retain).
+fullnameOverride: homarr
+strategyType: Recreate # RWO volume: the old pod must release it first
+image:
+  # tag + index digest; digest from `docker buildx imagetools inspect ghcr.io/homarr-labs/homarr:v2.14.0`
+  tag: "v2.14.0@sha256:742940b00ed13e8649ddfd81532ad8f4140ad413ed0591f464ff6e4f7ff3c276"
+env:
+  TZ: Europe/Berlin
+  BASE_URL: https://homarr.gedicke.dev # TLS ends at Cloudflare; needed for secure cookies and origin checks
+  # oidc = Entra; credentials = break-glass local admin (created in the onboarding wizard). Drop ",credentials" once SSO admin works.
+  AUTH_PROVIDERS: "oidc,credentials"
+  AUTH_OIDC_ISSUER: https://login.microsoftonline.com/e32ddde1-023a-4b9b-8224-04d7968fc9d1/v2.0
+  AUTH_OIDC_CLIENT_NAME: Microsoft
+  AUTH_OIDC_SCOPE_OVERWRITE: "openid email profile" # Entra has no groups scope
+  AUTH_OIDC_GROUPS_ATTRIBUTE: roles # Entra app roles homarr.admin / homarr.user = Homarr group names
+envSecrets: # Secrets come from OpenBao via overlay/secrets.yaml
+  authOidcCredentials:
+    existingSecret: homarr-oidc
+    oidcClientId: client_id
+    oidcClientSecret: client_secret
+  dbEncryption:
+    existingSecret: homarr-app
+    key: encryption_key
+persistence:
+  homarrDatabase:
+    enabled: true
+    storageClassName: hcloud-retain
+    size: 10Gi # Hetzner bills 10Gi minimum anyway
+podSecurityContext:
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  # image starts as root (nginx + node, PUID/PGID optional); only privilege escalation is blocked
+  allowPrivilegeEscalation: false
+resources:
+  requests: {cpu: 50m, memory: 256Mi}
+  limits: {memory: 768Mi}
+ingress:
+  enabled: true
+  ingressClassName: cloudflare-tunnel
+  annotations: {}
+  hosts:
+    - host: homarr.gedicke.dev
+      paths:
+        - path: /

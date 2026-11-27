@@ -43,6 +43,7 @@ spec:
     # apps
     - apps/partdb
     - apps/dashy
+    - apps/homarr
     - apps/netbox
     - apps/logseq
     # self-hosted Claude Code environment (outbound-only, no Ingress)
