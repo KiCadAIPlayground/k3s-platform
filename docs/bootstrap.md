@@ -17,7 +17,10 @@ Checklist (all green before the real cluster): node is AlmaLinux 9 with SELinux 
 - OK: AlmaLinux 9.9 on master and burst node, metrics-server, PVC on `hcloud-retain` (write/read with `fsGroup`), Selkies pod, CNPG with `pgvector` 0.8.7, burst scale-up in ~1 min.
 - Scale-down took ~15 min (892 s), not ~3 min: the autoscaler's unneeded time plus check interval. Tune `scale-down-unneeded-time` if idle burst minutes matter.
 - **SELinux:** the Hetzner `alma-9` image is **permissive**. With `setenforce 1` and the k3s option `selinux: true`, workloads run as `container_t` (privileged CSI pods as `spc_t`) and all of the above kept working. Both settings are now root-level `additional_pre_k3s_commands` in both configs (root level so autoscaled nodes get them). Denial count (`ausearch -m avc`) not collected yet: recheck on the next test cluster.
-- Not tested yet: tunnel controller (`test.gedicke.dev`), CNPG backup/restore through the bucket, Wiki.js page rules (W8).
+- **Round 3 (2026-11-27):** SELinux enforcing + k3s `selinux: true` came up automatically from the config; `ausearch -m avc` showed **0 denials** with all test workloads and the tunnel connector running.
+- **Tunnel controller (round 3):** with the scoped token and tunnel name `k3s-test` it created a remote-managed tunnel, the proxied CNAME plus an ownership TXT `_ctic_managed.<host>`; `https://test.gedicke.dev` answered 200; deleting the Ingress removed both records. Existing hostnames on the old tunnel were untouched. The controller does not delete its tunnel: remove it via the API after deleting a cluster. Image tag must be `0.1.0` (not `v0.1.0`).
+- hetzner-k3s writes `additional_*_commands` **unquoted** into cloud-init: no `': '` in commands (verify.sh checks). It also installs `fail2ban` + `wireguard` via dnf, which AlmaLinux 9 does not have without EPEL: cloud-init reports an error, nothing else breaks, but fail2ban is missing.
+- Not tested yet: CNPG backup/restore through the bucket, Wiki.js page rules (W8): test on the real cluster.
 - hetzner-k3s gotchas: the SSH key already exists as `k3s` (`existing_ssh_key_name`, delete skips it); `delete` reads the cluster name from stdin; Retain volumes stay after delete and must be removed by hand.
 
 
