@@ -96,7 +96,7 @@ model {
 
     secrets = namespace 'Secrets' {
       openbao = app 'OpenBao' {
-        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/openbao.svg }
+        style { icon https://avatars.githubusercontent.com/u/152585220 }
         description 'KV v2 at secret/, engines kubernetes-creds and ssh-client-signer. Source of every secret. openbao.gedicke.dev behind Access.'
       }
       eso = app 'External Secrets' {
@@ -237,7 +237,7 @@ model {
         description 'One Postgres cluster per app (Wiki.js, NetBox), barman backups to Hetzner Object Storage via the barman plugin.'
       }
       platformdb = app 'platform-db' {
-        style { icon https://raw.githubusercontent.com/cncf/landscape/master/hosted_logos/timescale.svg }
+        style { icon https://avatars.githubusercontent.com/u/8986001 }
         description 'Shared PostgreSQL 18 with TimescaleDB (Apache 2.0 edition, CNPG extension image) and pgvector. For Atlas, events and metrics.'
       }
     }

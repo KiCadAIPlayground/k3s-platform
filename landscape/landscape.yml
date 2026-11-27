@@ -2,7 +2,7 @@
 # Our stack in the CNCF landscape2 data format. Categories follow the CNCF landscape taxonomy;
 # "Platform Services" is our own category for what the CNCF landscape does not cover.
 # Logos (logos/<slug>.svg): official artwork from the CNCF landscape (cncf/landscape hosted_logos), dashboard-icons,
-# simple-icons or the project repo (agentgateway, Squid, Kustomize, AlmaLinux, OpenTofu, Tailscale: PNG wrapped in SVG; KiCad from Wikimedia); monograms for Kroki, Zensical, Dashy, Reloader.
+# simple-icons or the project repo; owner-picked raster logos (GitHub org avatars, Wikimedia) are PNG wrapped in SVG; monograms for Kroki, Zensical, Dashy, Reloader.
 # extra.other_links per item: our wiki page, runbook and LikeC4 view for that tool.
 categories:
   - name: Provisioning
@@ -553,6 +553,19 @@ categories:
                   url: "https://docs.gedicke.dev/platform/docs-platform"
                 - name: "Runbook: docs-platform"
                   url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/docs-platform.md"
+                - name: "Architecture view: docs pipeline"
+                  url: "https://architecture.gedicke.dev/#/view/docsPipeline/"
+          - name: React Flow
+            homepage_url: https://reactflow.dev
+            repo_url: https://github.com/xyflow/xyflow
+            logo: reactflow.svg
+            description: "Node-based diagram library (xyflow) that LikeC4's interactive site at architecture.gedicke.dev renders with."
+            extra:
+              other_links:
+                - name: "Our architecture site"
+                  url: "https://architecture.gedicke.dev/"
+                - name: "Wiki: Docs platform"
+                  url: "https://docs.gedicke.dev/platform/docs-platform"
                 - name: "Architecture view: docs pipeline"
                   url: "https://architecture.gedicke.dev/#/view/docsPipeline/"
           - name: LikeC4
