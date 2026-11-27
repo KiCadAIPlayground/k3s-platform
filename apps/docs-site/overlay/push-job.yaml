@@ -32,7 +32,7 @@ spec:
           securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
           containers:
             - name: push
-              image: ghcr.io/kicadaiplayground/docs-builder:1.1.0
+              image: ghcr.io/kicadaiplayground/docs-builder:1.1.0@sha256:0bd4e3b2bbcfcdee89b0ed00c8d05bd101b7d73ba064dc5c7e116f2aaaf3cb74
               env: [{name: MODE, value: push}, {name: BRANCH, value: main}]
               securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
               resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 1Gi}}

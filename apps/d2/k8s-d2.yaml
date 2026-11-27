@@ -60,7 +60,7 @@ spec:
           containers:
             - name: render
               # Built by CI from apps/d2/image (not built yet). TODO: pin by digest after the first push.
-              image: ghcr.io/kicadaiplayground/k8s-d2-render:0.6.1-1
+              image: ghcr.io/kicadaiplayground/k8s-d2-render:0.6.1-1@sha256:fd805ca5e8b21c7bfc38622f4cd8d0027ecf2c5feb284c559bd27b1e5dd18f43
               env:
                 - {name: BRANCH, value: main}
               securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
