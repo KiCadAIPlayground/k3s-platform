@@ -45,6 +45,8 @@ spec:
     - apps/dashy
     - apps/netbox
     - apps/logseq
+    # self-hosted Claude Code environment (outbound-only, no Ingress)
+    - apps/claude-runner
     # monitoring
     - apps/monitoring
     - apps/loki

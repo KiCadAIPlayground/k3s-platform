@@ -1,0 +1,182 @@
+# OpenBao secret/cluster/claude-runner/env: environment_secret (the self-hosted environment key from Team admin > Cloud environments).
+apiVersion: v1
+kind: Namespace
+metadata: {name: claude-runner}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: claude-runner-env, namespace: claude-runner}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao} # per-namespace SecretStore (scripts/bao/secretstores) replaces this in the switch-over PR
+  target: {name: claude-runner-env}
+  data:
+    - {secretKey: environment_secret, remoteRef: {key: cluster/claude-runner/env, property: environment_secret}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: claude-runner-orchestrator, namespace: claude-runner}
+---
+# Exactly what hooks/spawn-runner calls: POST secret, PATCH (ownerReference) and DELETE secret, POST job. Namespace-scoped, nothing cluster-wide.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: claude-runner-spawn, namespace: claude-runner}
+rules:
+  - {apiGroups: [""], resources: [secrets], verbs: [create, patch, delete]}
+  - {apiGroups: [batch], resources: [jobs], verbs: [create]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: claude-runner-spawn, namespace: claude-runner}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: claude-runner-spawn}
+subjects:
+  - {kind: ServiceAccount, name: claude-runner-orchestrator, namespace: claude-runner}
+---
+# Runner pods are Jobs created by the hook; cap how many can exist (2 infra pods + 8 sessions).
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: claude-runner, namespace: claude-runner}
+spec:
+  hard: {pods: "10", requests.cpu: "18", requests.memory: 36Gi, secrets: "30"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claude-runner-orchestrator
+  namespace: claude-runner
+  annotations:
+    secret.reloader.stakater.com/reload: claude-runner-env # apps/reloader restarts the pod when the environment key is rotated
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: claude-runner-orchestrator}}
+  template:
+    metadata:
+      labels: {app: claude-runner-orchestrator} # must NOT carry app.kubernetes.io/name=claude-runner: that label selects runner pods in the NetworkPolicies
+    spec:
+      serviceAccountName: claude-runner-orchestrator
+      terminationGracePeriodSeconds: 100 # image drains 70 s (--shutdown-drain-sec), the runner needs up to 80 s
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: orchestrator
+          # TODO(owner): bump to the digest of the build that contains RUNNER_EGRESS_PROXY support (claude-runner-image PR "Egress proxy env"); the pinned build (main 95fde25) does not set proxy env on runner pods, so runners could not reach anything.
+          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:e984614628d8a9392c7889b259641b57b43abb682e1afaf72694087f8632cef9
+          args:
+            - self-hosted-runner
+            - orchestrator
+            - --environment-secret-file=/etc/claude/env/environment_secret
+            - --hooks-dir=/etc/claude/hooks
+            - --expected-spawn-seconds=600
+            - --shutdown-drain-sec=70
+          env:
+            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:ab72f7742a453496af248338d58826143e6b4f73d6f4b3ebc78836fe92c1505e"} # claude 2.1.326, main 95fde25
+            - {name: RUNNER_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: RUNNER_EGRESS_PROXY, value: "http://egress-proxy.claude-runner.svc:3128"}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: env, mountPath: /etc/claude/env, readOnly: true}
+            - {name: home, mountPath: /home/runner}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # defaultMode 0400 as asked; with fsGroup the kubelet adds group read (effective 0440 root:10001) so uid 10001 can read it.
+        - name: env
+          secret: {secretName: claude-runner-env, defaultMode: 0400}
+        - {name: home, emptyDir: {sizeLimit: 100Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 100Mi}}
+---
+# Egress proxy: squid, hostname allow-list, CONNECT to 443 only (see squid.conf).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: egress-proxy, namespace: claude-runner}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: egress-proxy}}
+  template:
+    metadata:
+      labels: {app: egress-proxy} # the generated ConfigMap name carries a content hash, so a squid.conf change rolls the pod
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 13, runAsGroup: 13, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: squid
+          image: ubuntu/squid:6.6-24.04_edge@sha256:d9c34c5ab74c6dd41cf1070d9b4221aac072e67e983527ca2d41512958f77506
+          command: [squid, -N, -f, /etc/squid/squid.conf]
+          ports: [{name: proxy, containerPort: 3128}]
+          readinessProbe: {tcpSocket: {port: proxy}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 192Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: conf, mountPath: /etc/squid/squid.conf, subPath: squid.conf, readOnly: true}
+            - {name: log, mountPath: /var/log/squid}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: conf
+          configMap: {name: egress-proxy-conf}
+        - {name: log, emptyDir: {sizeLimit: 50Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 50Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: egress-proxy, namespace: claude-runner}
+spec:
+  selector: {app: egress-proxy}
+  ports: [{name: proxy, port: 3128, targetPort: proxy}]
+---
+# Runner pods (label set by hooks/spawn-runner): nothing in, nothing out except DNS and the proxy. The API server (10.x node IP),
+# 169.254.169.254 and the pod/service CIDRs are unreachable because the only allowed destinations are kube-dns and the proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: runner-default-deny, namespace: claude-runner}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: claude-runner}}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: runner-egress-dns-proxy, namespace: claude-runner}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: claude-runner}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - podSelector: {matchLabels: {app: egress-proxy}}
+      ports: [{port: 3128, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: egress-proxy-from-runners, namespace: claude-runner}
+spec:
+  podSelector: {matchLabels: {app: egress-proxy}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: claude-runner}}
+      ports: [{port: 3128, protocol: TCP}]
+---
+# Proxy egress: DNS, and 443 to the internet only. Private ranges, link-local (metadata 169.254.169.254), CGNAT/Tailscale and loopback are excluded.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: egress-proxy-egress, namespace: claude-runner}
+spec:
+  podSelector: {matchLabels: {app: egress-proxy}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, 127.0.0.0/8]
+      ports: [{port: 443, protocol: TCP}]
