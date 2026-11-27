@@ -2,7 +2,7 @@
 # Our stack in the CNCF landscape2 data format. Categories follow the CNCF landscape taxonomy;
 # "Platform Services" is our own category for what the CNCF landscape does not cover.
 # Logos (logos/<slug>.svg): official artwork from the CNCF landscape (cncf/landscape hosted_logos), dashboard-icons,
-# simple-icons or the project repo (agentgateway, Squid, Kustomize: PNG wrapped in SVG); monograms for Kroki, Zensical, Dashy, Reloader.
+# simple-icons or the project repo (agentgateway, Squid, Kustomize, AlmaLinux, OpenTofu, Tailscale: PNG wrapped in SVG; KiCad from Wikimedia); monograms for Kroki, Zensical, Dashy, Reloader.
 # extra.other_links per item: our wiki page, runbook and LikeC4 view for that tool.
 categories:
   - name: Provisioning

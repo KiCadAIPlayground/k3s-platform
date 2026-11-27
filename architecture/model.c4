@@ -29,7 +29,7 @@ model {
   }
   tailscale = external 'Tailscale' {
     #admin
-    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale.svg }
+    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png }
     description 'Admin access to the nodes and the Kubernetes API. The apps are not reachable on the public IPv4.'
   }
   bitwarden = external 'Bitwarden' {
@@ -149,9 +149,11 @@ model {
       }
       tKicad = mcptarget 'kicad' {
         #mcp
+        style { icon https://upload.wikimedia.org/wikipedia/commons/6/65/KiCad_logo_square.svg }
       }
       tPcbtools = mcptarget 'pcbtools' {
         #mcp
+        style { icon https://upload.wikimedia.org/wikipedia/commons/6/65/KiCad_logo_square.svg }
         description 'krt-mcp.'
       }
       tLogseq = mcptarget 'logseq' {
@@ -220,6 +222,7 @@ model {
         description 'logseq.gedicke.dev (desktop) and notes.gedicke.dev (web), plus mcp-logseq. Owner only.'
       }
       kicad = app 'KiCad desktop' {
+        style { icon https://upload.wikimedia.org/wikipedia/commons/6/65/KiCad_logo_square.svg }
         description 'kicad.gedicke.dev. Shared desktop on the burst pool, with kicad-mcp and krt-mcp (pcbtools).'
       }
       codeServer = app 'code-server' {
@@ -264,6 +267,7 @@ model {
         description 'One AlmaLinux container per session on the burst pool, non-root.'
       }
       squid = app 'squid egress proxy' {
+        style { icon https://avatars.githubusercontent.com/u/363029 }
         description 'Allow-list for outbound traffic of the sessions.'
       }
     }
