@@ -13,7 +13,7 @@ GitOps repo of the team's platform cluster: a small always-on k3s master on Hetz
 |---|---|
 | `cluster/cluster_config.yaml`, `test_config.yaml` | hetzner-k3s configs: real cluster and a throwaway `k3s-test` |
 | `fleet/gitrepo.yaml` | Fleet GitRepo with the bundle paths |
-| `apps/` | external-secrets (+config), openbao, cert-manager, cnpg (+barman plugin), tunnel-controller, wikijs, agentgateway (+crds), mcp-gateway, mcp-rancher, partdb, dashy, netbox, logseq, monitoring, loki, alloy, reloader, token-rotation, storageclass |
+| `apps/` | external-secrets (+config), openbao, cert-manager, cnpg (+barman plugin), tunnel-controller, wikijs, agentgateway (+crds), mcp-gateway, mcp-rancher, partdb, homarr, netbox, logseq, monitoring, loki, alloy, reloader, token-rotation, storageclass |
 | `scripts/` | owner-run, dry-run by default; `verify.sh` runs the offline checks |
 | `docs/bootstrap.md` | exact order on a fresh cluster, owner actions marked |
 | `docs/runbooks/` | fleet, openbao, tokens, identity, mcp-gateway, partdb, netbox, logseq, monitoring, cnpg, dns |

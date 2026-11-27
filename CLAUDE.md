@@ -11,7 +11,7 @@ Read first: [HANDOVER.md](HANDOVER.md) (state, next steps), [docs/bootstrap.md](
 - Never create a `LoadBalancer` Service: the Hetzner CCM turns it into a paid load balancer. Web apps get an `Ingress` with `ingressClassName: cloudflare-tunnel` and their hostname ([docs/runbooks/dns.md](docs/runbooks/dns.md)). New Ingresses carry the `disable-dns-management: "true"` annotation until the owner OKs the hostname cutover.
 - Every PVC / CNPG Cluster names `storageClassName: hcloud-retain` explicitly. Retain volumes survive deleting an app: deleting for real means deleting the Hetzner volume too (owner OK).
 - Pin exact, latest-stable versions, images by tag plus digest where possible. Check a CRD with `kubectl explain` before trusting docs: upstream docs often run ahead of the pinned release.
-- ConfigMap-driven Deployments (Dashy and similar): bump the `config-rev` annotation in the pod template when the ConfigMap changes, or the pod does not restart.
+- ConfigMap-driven Deployments (apps whose config is a ConfigMap): bump the `config-rev` annotation in the pod template when the ConfigMap changes, or the pod does not restart.
 - Postgres is CloudNativePG (`apps/cnpg`, one `Cluster` per app in the app's bundle). No new Postgres StatefulSets.
 - "Atlas-ready" rule for every service: Entra SSO with app roles, an API or MCP behind the gateway, stable IDs/hostnames and consistent slugs (app = namespace = OpenBao path = hostname), a runbook.
 - Do not use `kubectl create secret` with literal values, and do not paste tokens into commands; use `--from-file` of a 600 file or stdin.

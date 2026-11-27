@@ -25,7 +25,7 @@ persistence:
   storageClass: hcloud-retain # Hetzner bills 10Gi minimum anyway
 allowedHosts:
   - netbox.gedicke.dev
-  - netbox.netbox.svc.cluster.local # Dashy status check
+  - netbox.netbox.svc.cluster.local # Homarr status check
 csrf:
   trustedOrigins:
     - https://netbox.gedicke.dev

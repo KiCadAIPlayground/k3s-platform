@@ -11,6 +11,7 @@ roles=(
   "eso-docs docs eso eso-docs 1h"
   "eso-mcp mcp eso eso-mcp 1h"
   "eso-netbox netbox eso eso-netbox 1h"
+  "eso-homarr homarr eso eso-homarr 1h"
   "eso-logseq logseq eso eso-logseq 1h"
   "eso-monitoring monitoring eso eso-monitoring 1h"
   "eso-claude-runner claude-runner eso eso-claude-runner 1h"
