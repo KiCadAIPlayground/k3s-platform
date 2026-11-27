@@ -1,42 +1,70 @@
 views {
   view landscape {
     title 'Landscape: people, edge, cluster and external services'
-    include owner, guests, claude, entra, github, hetzner, anthropic, cloudflare
-    include platform.*
+    include owner, guests, claude, entra, github, hetzner, anthropic, tailscale, bitwarden, opentofu, access, cloudflare
+    include platform
     autoLayout LeftRight
   }
 
   view cluster of platform {
-    title 'Inside the cluster (namespaces)'
+    title 'Inside the cluster (namespaces and apps)'
     include *
+    include platform.*
+    include cloudflare, github, hetzner, entra
     autoLayout LeftRight
   }
 
   view mcpNamespace of platform.mcp {
     title 'MCP gateway and its targets'
     include *
-    include platform.docs.wikijs, platform.docs.likec4, platform.data.partdb, platform.data.netbox, platform.gitops.rancher
-    include github, entra
+    include platform.docs.wikijs, platform.docs.likec4, platform.apps.partdb, platform.apps.kicad, platform.apps.logseq
+    include platform.monitoring.grafana, platform.gitops.rancher
+    include github, entra, bitwarden
+    autoLayout LeftRight
+  }
+
+  dynamic view browserFlow {
+    title 'Identity flow: a person opens a web app'
+    owner -> access 'opens docs.gedicke.dev'
+    access -> entra 'not logged in: Entra login, group pcb-team or k3s-admins'
+    access -> cloudflare 'allowed: request goes on'
+    cloudflare -> platform.docs.wikijs 'tunnel route (from the Ingress object)'
+    platform.docs.wikijs -> entra 'Wiki.js signs the user in again (OIDC)'
     autoLayout LeftRight
   }
 
   dynamic view identityFlow {
-    title 'Identity flow: a person reaches an MCP tool'
-    owner -> entra 'signs in (OIDC), gets a JWT with app roles'
-    owner -> claude 'hands over the JWT'
+    title 'Identity flow: Claude reaches an MCP tool'
+    owner -> entra 'signs in (OAuth), gets a JWT with app roles'
     claude -> cloudflare 'MCP request + Bearer JWT'
-    cloudflare -> platform.mcp.gateway 'forwards'
-    platform.mcp.gateway -> entra 'verifies signature, reads roles'
+    cloudflare -> platform.mcp.gateway 'mcp.gedicke.dev'
+    platform.mcp.gateway -> entra 'verifies signature (JWKS), reads roles'
     platform.mcp.gateway -> platform.mcp.tWiki 'role mcp.wiki present: target visible'
+    platform.mcp.tWiki -> platform.docs.wikijs '/_mcp with bot token from OpenBao (via External Secrets)'
     autoLayout LeftRight
   }
 
-  dynamic view mcpFlow {
-    title 'MCP flow: gateway to Wiki.js with an injected bot token'
-    claude -> platform.mcp.gateway 'tools/list, tools/call'
-    platform.mcp.gateway -> platform.mcp.tWiki 'filter targets by role'
-    platform.mcp.tWiki -> platform.docs.wikijs '/_mcp with token from OpenBao (via External Secrets)'
-    platform.docs.wikijs -> github 'git sync (5 min, two-way)'
+  dynamic view docsPipeline {
+    title 'Docs pipeline: the wiki repo feeds Wiki.js, MkDocs, D2 and the diagrams'
+    guests -> platform.docs.wikijs 'edit a page'
+    platform.docs.wikijs -> github 'git sync, commit to the wiki repo'
+    platform.docs.docsSite -> github 'clones the wiki repo, builds MkDocs and Zensical'
+    platform.docs.d2 -> github 'every 6 h: pushes the cluster diagram'
+    github -> platform.docs.wikijs 'next sync pulls the diagram'
+    platform.docs.architecture -> github 'LikeC4 views are built from k3s-platform architecture/'
+    autoLayout LeftRight
+  }
+
+  dynamic view runnerFlow {
+    title 'Claude runner: one Job per session'
+    owner -> anthropic 'starts a session in claude.ai (self-hosted environment)'
+    platform.runner.orchestrator -> anthropic 'receives the work item (environment key)'
+    platform.runner.orchestrator -> platform.runner.session 'spawns a Job on the burst pool'
+    platform.pools.burstDed -> hetzner 'autoscaler adds a node if none is up'
+    platform.runner.session -> platform.runner.squid 'all outbound traffic'
+    platform.runner.squid -> anthropic 'model API (allow-listed)'
+    platform.runner.squid -> github 'git clone and push (allow-listed)'
+    platform.runner.session -> platform.mcp.gateway 'MCP with Entra client credentials (role mcp.access)'
     autoLayout LeftRight
   }
 

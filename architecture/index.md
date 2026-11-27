@@ -7,7 +7,7 @@ tags:
 
 # Architecture model
 
-Rendered from the LikeC4 model in `architecture/` of the `k3s-platform` repo. Edit the `.c4` files there (pull request), not this page. Interactive version: <https://architecture.gedicke.dev> (placeholder until the owner moves the hostname).
+Rendered from the LikeC4 model in `architecture/` of the `k3s-platform` repo. Edit the `.c4` files there (pull request), not this page. Interactive version: <https://architecture.gedicke.dev> .
 
 ## Landscape
 
@@ -27,16 +27,28 @@ cluster
 mcpNamespace
 ```
 
-## Identity flow
+## Browser flow
+
+```likec4-view dynamic-variant=sequence
+browserFlow
+```
+
+## Identity flow (MCP)
 
 ```likec4-view dynamic-variant=sequence
 identityFlow
 ```
 
-## MCP flow
+## Docs pipeline
 
 ```likec4-view dynamic-variant=sequence
-mcpFlow
+docsPipeline
+```
+
+## Claude runner flow
+
+```likec4-view dynamic-variant=sequence
+runnerFlow
 ```
 
 ## Burst pool
