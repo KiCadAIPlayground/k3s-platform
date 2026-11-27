@@ -16,3 +16,9 @@ RUN --mount=type=secret,id=github_token \
 FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 COPY --from=build /out /usr/share/nginx/html
 COPY landscape/favicon.png /usr/share/nginx/html/favicon.png
+USER root
+COPY apps/landscape/nginx-cache.conf /etc/nginx/conf.d/00-cache-map.conf
+# revalidate data/HTML on every load (see nginx-cache.conf); add_header in the default server block
+RUN sed -i 's|^\(\s*location / {\)|\1\n        add_header Cache-Control $landscape_cache always;|' /etc/nginx/conf.d/default.conf \
+ && grep -q landscape_cache /etc/nginx/conf.d/default.conf
+USER 101
