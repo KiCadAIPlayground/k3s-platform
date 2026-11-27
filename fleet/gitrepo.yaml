@@ -21,6 +21,7 @@ spec:
     - apps/external-secrets
     - apps/external-secrets-config
     - apps/openbao
+    - apps/openbao-engines
     # databases
     - apps/cert-manager
     - apps/cnpg
