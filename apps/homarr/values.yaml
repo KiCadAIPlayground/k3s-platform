@@ -32,6 +32,10 @@ podSecurityContext:
 securityContext:
   # image starts as root (nginx + node, PUID/PGID optional); only privilege escalation is blocked
   allowPrivilegeEscalation: false
+# Kubernetes view (Homarr Integrations -> Kubernetes): chart creates ServiceAccount + read-only RBAC and sets
+# ENABLE_KUBERNETES. Its ClusterRole also reads all Secrets cluster-wide; overlay/rbac-no-secrets.yaml removes that.
+rbac:
+  enabled: true
 resources:
   requests: {cpu: 50m, memory: 256Mi}
   limits: {memory: 768Mi}
