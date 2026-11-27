@@ -82,7 +82,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: orchestrator
-          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:eac0cb912ef16a3868de1602dc5fe53ac58475315039ba94e071cdfcc0528598 # claude-runner-image a7645ab (k3s MCP gateway in sessions)n b6dd051 (RUNNER_EGRESS_PROXY)
+          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:287b05a069a3e49e35bbdf46bd1e1f5c99a125965a636a9ca4edc4c211f1ff63 # claude-runner-image ce91268 (AlmaLinux 9 minimal)n b6dd051 (RUNNER_EGRESS_PROXY)
           args:
             - self-hosted-runner
             - orchestrator
@@ -95,7 +95,7 @@ spec:
             - --shutdown-drain-sec
             - "70"
           env:
-            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:260f302bc25df8cb6d6644ee59d9c5cb9005321997b34b9456b129419abb90a0"} # claude-runner-image a7645ab
+            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:6c9ba721ffa8ab5cf377856a80fd6a87dcaa2ffc8fed899f7175c79ce5c76593"} # claude-runner-image ce91268 (AlmaLinux 9 minimal)
             - {name: RUNNER_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
             - {name: RUNNER_EGRESS_PROXY, value: "http://egress-proxy.claude-runner.svc:3128"}
           resources:
