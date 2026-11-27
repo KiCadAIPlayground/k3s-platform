@@ -13,6 +13,14 @@ export KUBECONFIG=$PWD/kubeconfig-test
 ```
 Checklist (all green before the real cluster): node is AlmaLinux 9 with SELinux enforcing (`getenforce` over SSH); a PVC on `hcloud-retain` binds and is writable (also with SELinux labels); a Selkies pod (Logseq image) runs; `kubectl top nodes` works; a pod with `nodeSelector workload=burst` and the toleration starts a node and the node goes back to 0 after about 3 minutes; the tunnel controller serves `test.gedicke.dev`; CNPG creates a Cluster and a backup plus restore through the bucket works; `hetzner-k3s delete` then `hcloud server list`, `volume list` (Retain volumes stay: delete by hand!), `primary-ip list` are empty.
 
+**Test results k3s-test, 2026-11-27** (first run, deleted the same day):
+- OK: AlmaLinux 9.9 on master and burst node, metrics-server, PVC on `hcloud-retain` (write/read with `fsGroup`), Selkies pod, CNPG with `pgvector` 0.8.7, burst scale-up in ~1 min.
+- Scale-down took ~15 min (892 s), not ~3 min: the autoscaler's unneeded time plus check interval. Tune `scale-down-unneeded-time` if idle burst minutes matter.
+- **SELinux:** the Hetzner `alma-9` image is **permissive**. With `setenforce 1` and the k3s option `selinux: true`, workloads run as `container_t` (privileged CSI pods as `spc_t`) and all of the above kept working. Both settings are now root-level `additional_pre_k3s_commands` in both configs (root level so autoscaled nodes get them). Denial count (`ausearch -m avc`) not collected yet: recheck on the next test cluster.
+- Not tested yet: tunnel controller (`test.gedicke.dev`), CNPG backup/restore through the bucket, Wiki.js page rules (W8).
+- hetzner-k3s gotchas: the SSH key already exists as `k3s` (`existing_ssh_key_name`, delete skips it); `delete` reads the cluster name from stdin; Retain volumes stay after delete and must be removed by hand.
+
+
 ## 1. Create the cluster **OWNER: OK for CPX42, EUR 58.99/month**
 ```sh
 cd cluster
