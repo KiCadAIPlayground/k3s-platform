@@ -12,7 +12,7 @@ on:
       - apps/architecture/Dockerfile
       - apps/architecture/package*.json
       - architecture/**
-      - apps/landscape/Dockerfile
+      - apps/landscape/**
       - landscape/**
       - .github/workflows/images.yml
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
           likec4-mcp|apps/likec4/Dockerfile|.|1.61.1-1|^(apps/likec4/|architecture/)
           k8s-d2-render|apps/d2/image/Dockerfile|apps/d2/image|0.6.1-1|^apps/d2/image/
           architecture-site|apps/architecture/Dockerfile|.|0.1.0|^(apps/architecture/(Dockerfile|package)|architecture/)
-          landscape|apps/landscape/Dockerfile|.|0.1.0|^(apps/landscape/Dockerfile|landscape/)'
+          landscape|apps/landscape/Dockerfile|.|0.1.0|^(apps/landscape/|landscape/)'
           if [ "${{ github.event_name }}" = push ]; then
             changed=$(git diff --name-only HEAD^ HEAD)
             # a change to this workflow rebuilds everything
