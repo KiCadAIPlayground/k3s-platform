@@ -1,0 +1,4 @@
+# Fleet bundle: code-server (VS Code in the browser) at https://code.gedicke.dev for k3s-admins.
+# Login is Cloudflare Access (Entra, infra/cloudflare); code-server itself runs --auth none, and a NetworkPolicy admits
+# only the tunnel connector, so nothing inside the cluster can bypass Access. Runbook: docs/runbooks/code-server.md
+defaultNamespace: code-server

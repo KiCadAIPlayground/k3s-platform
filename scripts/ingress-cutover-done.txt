@@ -9,3 +9,4 @@ kicad/kicad
 logseq/logseq-desktop
 logseq/logseq-web
 openbao/openbao
+code-server/code-server

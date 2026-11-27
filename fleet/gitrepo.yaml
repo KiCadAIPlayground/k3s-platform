@@ -48,6 +48,7 @@ spec:
     - apps/netbox
     - apps/logseq
     - apps/kicad
+    - apps/code-server
     # self-hosted Claude Code environment (outbound-only, no Ingress)
     - apps/claude-runner
     # monitoring

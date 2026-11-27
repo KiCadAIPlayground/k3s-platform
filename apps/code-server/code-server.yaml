@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: code-server
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# /home/coder: settings, extensions, clones. Projects belong in git; this volume is the convenience copy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: home, namespace: code-server}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: hcloud-retain
+  resources:
+    requests: {storage: 20Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: code-server, namespace: code-server}
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # RWO volume
+  selector:
+    matchLabels: {app: code-server}
+  template:
+    metadata:
+      labels: {app: code-server}
+    spec:
+      automountServiceAccountToken: false # the terminal gets no cluster credentials
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: code-server
+          image: docker.io/codercom/code-server:4.146.0@sha256:fc708b18f6c613b5a9d00f1d1801e58376d3df9c5b5de77f5c02d67b711f99c9
+          args: ["--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "/home/coder"]
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: home, mountPath: /home/coder}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: home
+          persistentVolumeClaim: {claimName: home}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: code-server, namespace: code-server}
+spec:
+  selector: {app: code-server}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# --auth none: only the Cloudflare tunnel connector may reach it, so every request has passed Access (k3s-admins).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: only-tunnel, namespace: code-server}
+spec:
+  podSelector: {matchLabels: {app: code-server}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}
+          podSelector: {matchLabels: {app: controlled-cloudflared-connector}}
+      ports:
+        - {port: 8080}
+---
+# Access app code.gedicke.dev exists (infra/cloudflare), so the controller may manage DNS for this host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: code-server, namespace: code-server}
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: code.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: code-server, port: {name: http}}}}
