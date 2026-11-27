@@ -1,7 +1,9 @@
 # ESO in ns mcp (gateway upstream bearers, rancher-mcp) (read-only, paths exactly as the ExternalSecrets use them)
-# wiki (read-only bot, wiki-bootstrap.sh) and wiki-<scope> (scoped write, wiki-scope.sh): trailing * is a prefix match
-path "secret/data/cluster/mcp/wiki*" { capabilities = ["read"] }
-path "secret/metadata/cluster/mcp/wiki*" { capabilities = ["read", "list"] }
+# wiki (read-only bot, wiki-bootstrap.sh) and wiki-<scope> (scoped write, wiki-scope.sh); no bare wiki* (would match wikijs etc.)
+path "secret/data/cluster/mcp/wiki" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/wiki" { capabilities = ["read", "list"] }
+path "secret/data/cluster/mcp/wiki-*" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/wiki-*" { capabilities = ["read", "list"] }
 path "secret/data/cluster/mcp/partdb" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/partdb" { capabilities = ["read", "list"] }
 path "secret/data/cluster/mcp/github" { capabilities = ["read"] }

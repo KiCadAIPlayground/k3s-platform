@@ -49,4 +49,6 @@ spec:
   ingress:
     - from:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp}}
+          # only the gateway proxy pods (Gateway API standard label), not other pods in mcp. TODO(verify, W2): label on the live proxy pod
+          podSelector: {matchLabels: {gateway.networking.k8s.io/gateway-name: mcp-gateway}}
       ports: [{port: 33335}]
