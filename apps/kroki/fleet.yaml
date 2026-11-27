@@ -1,0 +1,6 @@
+# Fleet bundle: self-hosted Kroki (yuzutech/kroki core 0.37.1). The core image renders D2 itself (tested: POST /d2/svg), so no
+# companion containers (mermaid, bpmn, excalidraw, diagrams.net) are deployed. Add one only when a page needs that diagram type.
+# Callers: the docs-site builder (in cluster) and readers' browsers: the Wiki.js `kroki` block draws with an <img> loaded by the
+# BROWSER, so the server must be reachable from there (Ingress below). Wiki.js 3.6.1 has no global Kroki setting: the server is a prop
+# of each block (::block-kroki{type="d2" server="https://kroki.gedicke.dev"}); the default would be https://kroki.io.
+defaultNamespace: kroki

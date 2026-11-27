@@ -7,7 +7,7 @@ tags:
 
 # Architecture model
 
-Rendered from the LikeC4 model in `architecture/` of the `k3s-platform` repo. Edit the `.c4` files there (pull request), not this page.
+Rendered from the LikeC4 model in `architecture/` of the `k3s-platform` repo. Edit the `.c4` files there (pull request), not this page. Interactive version: <https://architecture.gedicke.dev> (placeholder until the owner moves the hostname).
 
 ## Landscape
 
@@ -19,6 +19,12 @@ landscape
 
 ```likec4-view
 cluster
+```
+
+## MCP gateway and targets
+
+```likec4-view
+mcpNamespace
 ```
 
 ## Identity flow

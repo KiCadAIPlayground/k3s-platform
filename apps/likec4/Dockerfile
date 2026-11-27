@@ -4,7 +4,9 @@
 # @likec4/mcp 1.61.1: `--http` = streamable HTTP, endpoint /mcp, health /health, binds 0.0.0.0, no authentication of its own
 # (the gateway is the only caller; keep this ClusterIP and behind a NetworkPolicy). Default port 33335.
 FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
-RUN npm install -g @likec4/mcp@1.61.1 && npm cache clean --force
+COPY apps/likec4/package.json apps/likec4/package-lock.json /opt/mcp/
+RUN cd /opt/mcp && npm ci --no-audit --no-fund && npm cache clean --force
+ENV PATH="/opt/mcp/node_modules/.bin:${PATH}"
 COPY architecture /workspace
 ENV LIKEC4_WORKSPACE=/workspace HOME=/tmp
 USER 10001:10001

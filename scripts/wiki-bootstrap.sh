@@ -23,6 +23,8 @@
 #   WIKI_OWNER_EMAILS  comma list; added to the built-in Administrators group and to Admins if the account exists already
 #   BOT_DOMAIN (gedicke.dev). OpenBao: BAO_ADDR + a token for `bao` (standard env/login), write access to secret/cluster/mcp/wiki.
 #
+# Kroki: NOT a Wiki.js setting. In 3.6.1 the server is a prop of each ::block-kroki (browser-side <img>, default https://kroki.io), so there
+# is nothing to set or drift-check here; see docs/runbooks/docs-platform.md (Kroki).
 # Verified against requarks/wiki tag 3.6.1 (backend/api, backend/modules). Anything not verifiable there is marked TODO(verify).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -127,7 +129,7 @@ git_body() { # $1 = include credential
 cred_field=sshPrivateKeyContent; [ "$GIT_AUTH" = basic ] && cred_field=basicPassword
 git_drift="$(jq -r --arg id "$GIT_TARGET" --arg repo "$GIT_REPO" --arg br "$GIT_BRANCH" --arg auth "$GIT_AUTH" --arg f "$cred_field" '
   [.targets[]|select(.id==$id)][0] as $t | ($t.isEnabled!=true) or ($t.config.repoUrl!=$repo) or ($t.config.branch!=$br) or ($t.config.authType!=$auth) or ($t.config.syncMode!="sync")
-  or (.localePrefix!=false) or (.syncInterval!="5m") or (($t.config[$f] // "")|length==0)' "$API_BODY")"
+  or (.localePrefix!=false) or (.sitePrefix!=false) or (.mapReadmeToHome!=false) or (.stripLeadingH1!=false) or (.syncInterval!="5m") or (($t.config[$f] // "")|length==0)' "$API_BODY")"
 git_need_cred=0; { [ "$UPDATE_SECRETS" = 1 ] || jq -e --arg id "$GIT_TARGET" --arg f "$cred_field" '[.targets[]|select(.id==$id)][0].config[$f] // "" | length==0' "$API_BODY" >/dev/null; } && git_need_cred=1
 if [ "$git_drift" = true ] || [ "$git_need_cred" = 1 ]; then
   api_mut "configure git storage ($GIT_REPO, branch $GIT_BRANCH, two-way, 5m)" PUT "/sites/$SITE_ID/storage" "$(git_body "$git_need_cred")"

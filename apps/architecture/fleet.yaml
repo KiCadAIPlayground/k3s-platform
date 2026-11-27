@@ -1,0 +1,3 @@
+# Fleet bundle: architecture. Interactive LikeC4 site (image built by CI from apps/architecture/Dockerfile) at architecture.gedicke.dev.
+# OWNER ACTION: protect the hostname with Cloudflare Access (Entra), otherwise it is public. Hostname is a placeholder.
+defaultNamespace: architecture

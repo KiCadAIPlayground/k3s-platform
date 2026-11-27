@@ -121,8 +121,7 @@ ensure_bot() {
     api_ok GET "/users/$id"
     if ! jq -e --arg g "$gid" '(.groups // []) | map(.id // .) | index($g)' "$API_BODY" >/dev/null 2>&1; then
       # GET /users/{id} lists groups as objects with id; a repeated membership POST answering 409 is tolerated
-      api POST "/groups/$gid/users/$id"
-      case "$API_CODE" in 2*|409) ;; *) die "add bot to group: HTTP $API_CODE";; esac
+      api_mut "add bot $email to group $gid" POST "/groups/$gid/users/$id"
     fi
     # existing bot: its password is only in OpenBao
     if [ "$APPLY" = 1 ]; then

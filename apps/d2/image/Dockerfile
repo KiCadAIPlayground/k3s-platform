@@ -1,11 +1,12 @@
 # Image for the k8s-d2 CronJob (built and pushed by CI later; context = this directory):
 #   docker build -t ghcr.io/kicadaiplayground/k8s-d2-render:0.6.1-1 apps/d2/image
-# k8sdd (vieitesss/k8s-d2 v0.6.1, our fork: KiCadAIPlayground/k8s-d2) lists Secrets and fails without that right. We refuse the
-# job any access to secrets, so forbidden-secrets.patch makes a Forbidden answer count as "0 secrets". Drop the patch once upstream
+# k8sdd (vieitesss/k8s-d2 v0.6.1, our fork: KiCadAIPlayground/k8s-d2) lists Secrets and ConfigMaps (to count them) and fails without
+# that right. We refuse the job any access to both, so forbidden-secrets.patch makes a Forbidden answer count as 0. Drop the patch once upstream
 # (or our fork) has the change.
 FROM golang:1.24-alpine3.22@sha256:3641e0d9b931dc4f2f185dcd669c4679670e9277c8166a838ddb98a2d4389cb5 AS build
 RUN apk add --no-cache git patch
-RUN git clone --depth 1 --branch v0.6.1 https://github.com/vieitesss/k8s-d2 /src
+# pinned by commit (v0.6.1 = 6a31b5f6335c2a8f7d87d9700357294e8c94f703), not by tag
+RUN git init -q /src && git -C /src fetch -q --depth 1 https://github.com/vieitesss/k8s-d2 6a31b5f6335c2a8f7d87d9700357294e8c94f703 && git -C /src checkout -q FETCH_HEAD
 COPY forbidden-secrets.patch /tmp/
 WORKDIR /src
 RUN patch -p1 < /tmp/forbidden-secrets.patch && CGO_ENABLED=0 go build -trimpath -o /out/k8sdd .

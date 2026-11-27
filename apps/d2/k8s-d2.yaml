@@ -18,13 +18,13 @@ apiVersion: v1
 kind: ServiceAccount
 metadata: {name: k8s-d2, namespace: d2}
 ---
-# Read-only, NO secrets (k8sdd would also list Secrets to count them; the image patches that to tolerate Forbidden).
+# Read-only, NO secrets and NO configmaps (k8sdd lists both only to count them; the image patch tolerates Forbidden).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata: {name: k8s-d2-read}
 rules:
   - apiGroups: [""]
-    resources: [namespaces, services, configmaps, persistentvolumeclaims]
+    resources: [namespaces, services, persistentvolumeclaims]
     verbs: [get, list, watch]
   - apiGroups: [apps]
     resources: [deployments, statefulsets, daemonsets]
@@ -56,7 +56,7 @@ spec:
         spec:
           restartPolicy: Never
           serviceAccountName: k8s-d2
-          securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
           containers:
             - name: render
               # Built by CI from apps/d2/image (not built yet). TODO: pin by digest after the first push.
@@ -75,3 +75,19 @@ spec:
             - {name: work, emptyDir: {}}
             - {name: tmp, emptyDir: {}}
             - {name: token, secret: {secretName: d2-wiki-token, defaultMode: 0440}}
+---
+# No ingress. Egress: DNS, the API server (node network, 6443/443) and GitHub (443; private ranges and the metadata address stay blocked).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: k8s-d2, namespace: d2}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to: [{ipBlock: {cidr: 10.0.0.0/8}}]
+      ports: [{port: 6443}, {port: 443}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443}]

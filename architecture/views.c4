@@ -2,16 +2,21 @@ views {
   view landscape {
     title 'Landscape: people, edge, cluster and external services'
     include owner, guests, claude, entra, github, hetzner, anthropic, cloudflare
-    include platform
     include platform.*
     autoLayout LeftRight
   }
 
   view cluster of platform {
-    title 'Inside the cluster'
+    title 'Inside the cluster (namespaces)'
     include *
-    include platform.**
-    exclude platform.pools.**
+    autoLayout LeftRight
+  }
+
+  view mcpNamespace of platform.mcp {
+    title 'MCP gateway and its targets'
+    include *
+    include platform.docs.wikijs, platform.docs.likec4, platform.data.partdb, platform.data.netbox, platform.gitops.rancher
+    include github, entra
     autoLayout LeftRight
   }
 
