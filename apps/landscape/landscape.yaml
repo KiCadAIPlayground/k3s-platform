@@ -43,9 +43,7 @@ kind: Ingress
 metadata:
   name: landscape
   namespace: landscape
-  annotations:
-    # CUTOVER: while set, the route exists on the new tunnel but the DNS record is not touched. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  annotations: {}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:

@@ -25,12 +25,18 @@ locals {
   }
   # hostname => app name, policy (key of local.groups), visible in the App Launcher
   apps = {
-    "kicad.gedicke.dev"   = { name = "KiCad GUI", group = "pcb-team" }
-    "docs.gedicke.dev"    = { name = "Wiki (docs)", group = "pcb-team" }
-    "logseq.gedicke.dev"  = { name = "Logseq desktop", group = "k3s-admins" } # personal notes
-    "notes.gedicke.dev"   = { name = "Logseq web app", group = "k3s-admins" }
-    "code.gedicke.dev"    = { name = "code-server", group = "k3s-admins" }
-    "openbao.gedicke.dev" = { name = "OpenBao UI", group = "k3s-admins" } # second layer in front of OpenBao's own login
+    "kicad.gedicke.dev"        = { name = "KiCad GUI", group = "pcb-team" }
+    "docs.gedicke.dev"         = { name = "Wiki (docs)", group = "pcb-team" }
+    "logseq.gedicke.dev"       = { name = "Logseq desktop", group = "k3s-admins" } # personal notes
+    "notes.gedicke.dev"        = { name = "Logseq web app", group = "k3s-admins" }
+    "code.gedicke.dev"         = { name = "code-server", group = "k3s-admins" }
+    "openbao.gedicke.dev"      = { name = "OpenBao UI", group = "k3s-admins" } # second layer in front of OpenBao's own login
+    "architecture.gedicke.dev" = { name = "Architecture (LikeC4)", group = "pcb-team" }
+    "landscape.gedicke.dev"    = { name = "Landscape", group = "pcb-team" }
+    "site.gedicke.dev"         = { name = "Docs site (MkDocs Material)", group = "pcb-team" }
+    "zensical.gedicke.dev"     = { name = "Docs site (Zensical)", group = "pcb-team" }
+    # Not here on purpose: kroki.gedicke.dev (stateless renderer, readers' browsers load diagram images from it directly),
+    # and apps with their own Entra login: homarr, netbox, grafana, mcp (gateway validates Entra JWTs).
   }
 }
 

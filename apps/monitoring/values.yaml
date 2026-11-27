@@ -109,9 +109,7 @@ grafana:
   ingress:
     enabled: true
     ingressClassName: cloudflare-tunnel
-    annotations:
-      # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
-      cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+    annotations: {}
     hosts: [grafana.gedicke.dev]
     path: /
   # Grafana's own state (users, service accounts, MCP token) lives in SQLite: keep it on a volume

@@ -10,3 +10,10 @@ logseq/logseq-desktop
 logseq/logseq-web
 openbao/openbao
 code-server/code-server
+architecture/architecture
+docs-site/docs-site
+docs-site/docs-site-zensical
+kroki/kroki
+landscape/landscape
+monitoring/kps-grafana
+netbox/netbox
