@@ -1,0 +1,41 @@
+# One-shot: curated desktop apps (script apps-setup.sh). Jobs are immutable: to re-run (new app, update), bump the
+# name suffix; Fleet removes the old Job. No ttlSecondsAfterFinished: Fleet would recreate a deleted Job forever.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: kicad-apps-4, namespace: kicad}
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 3600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      tolerations:
+        - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
+      affinity: # kicad-config is RWO: must run on the node where the desktop runs
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: kicad}}
+              topologyKey: kubernetes.io/hostname
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: apps
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2
+          command: ["/bin/bash", "/opt/apps-setup/apps-setup.sh"]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: script, mountPath: /opt/apps-setup, readOnly: true}
+      volumes:
+        - name: config
+          persistentVolumeClaim: {claimName: kicad-config}
+        - name: script
+          configMap: {name: kicad-apps-setup}

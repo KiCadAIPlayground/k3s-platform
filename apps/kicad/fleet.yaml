@@ -1,0 +1,6 @@
+# Fleet bundle: KiCad 10 desktop in the browser (Selkies) at https://kicad.gedicke.dev, behind Cloudflare Access
+# (pcb-team), plus the kicad-mcp sidecar and krt-mcp (gateway targets kicad / pcbtools). One shared session.
+# Runs on the burst pool (workload=burst): the master has no memory headroom for the desktop. Runbook: docs/runbooks/kicad.md
+defaultNamespace: kicad
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

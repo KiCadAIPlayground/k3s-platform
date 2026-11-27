@@ -15,10 +15,9 @@ data:
     # Writes a fresh random value per listed OpenBao path, via stdin only (never argv, never echoed).
     # Both ends of each token read the same OpenBao key, so ESO hands them the same value.
     set -eu
-    # Empty on the new cluster: the kicad/krt bearers were the only rotation targets and KiCad is deferred.
-    # Add the OpenBao paths of tokens where both ends are ours, e.g. PATHS="cluster/mcp/foo", plus a matching
-    # update/patch line in apps/openbao/policies/token-rotator.hcl.
-    PATHS=""
+    # OpenBao paths of tokens where both ends are ours (gateway + KiCad sidecars); each needs an update/patch line
+    # in apps/openbao/policies/token-rotator.hcl.
+    PATHS="cluster/mcp/kicad cluster/mcp/krt"
     BAO_TOKEN=$(bao write -field=token auth/kubernetes/login role=token-rotator jwt=@/var/run/secrets/kubernetes.io/serviceaccount/token)
     export BAO_TOKEN
     for p in $PATHS; do

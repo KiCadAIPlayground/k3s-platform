@@ -47,6 +47,7 @@ spec:
     - apps/homarr
     - apps/netbox
     - apps/logseq
+    - apps/kicad
     # self-hosted Claude Code environment (outbound-only, no Ingress)
     - apps/claude-runner
     # monitoring
@@ -56,4 +57,3 @@ spec:
     # housekeeping
     - apps/reloader
     - apps/token-rotation
-    # apps/kicad is deferred (not ported).
