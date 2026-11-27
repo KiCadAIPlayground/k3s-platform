@@ -99,6 +99,16 @@ Then, in the order Fleet brings them up (watch `kubectl -n fleet-local get bundl
 4. Move hostnames per app (PR removing the annotation, [dns](runbooks/dns.md)), check SSO login, then the next.
 5. **OWNER**, once, after the first CNPG backups are wanted: create the bucket and `cluster/cnpg/s3`, enable the backup files ([cnpg](runbooks/cnpg.md)).
 
+## 7b. Docs platform (after Wiki.js and the MCP gateway are up)
+Details: [docs-platform](runbooks/docs-platform.md). In this order:
+1. **Wiki.js** (`apps/wikijs`, step 7.2) is running and its admin exists.
+2. **`scripts/wiki-bootstrap.sh`** (**OWNER**, dry run first, then `--apply --import-all`): Entra login, git sync with `KiCadAIPlayground/wiki`, MCP on, read-only bot token into OpenBao `cluster/mcp/wiki`. Until that key exists the gateway target `wiki` is skipped (`FailOpen`).
+3. **docs-site, kroki, architecture, landscape** (plus `d2`, `likec4`): already in `fleet/gitrepo.yaml`. Needs OpenBao `cluster/docs-site/git` (read token), `cluster/d2/wiki-token`; first-party images from CI (digests pinned after the first push). `kubectl -n fleet-local get bundles`, then check the Ingresses.
+4. **`scripts/wiki-scope.sh <scope> <prefix> --apply`** (**OWNER**) for each scoped write credential; add the printed `wiki-<scope>` target and ExternalSecret to `apps/mcp-gateway` by PR.
+5. Entra app roles for the gateway: `scripts/entra-roles.sh` (dry run; `--apply` after OK) adds `mcp.likec4`, `mcp.wiki.write`.
+
+**Cloudflare Access apps (Entra), OWNER**, one per hostname, otherwise the site is public: `site.gedicke.dev`, `zensical.gedicke.dev`, `landscape.gedicke.dev`, `architecture.gedicke.dev`, `kroki.gedicke.dev`. Open question (test in W2): Wiki.js draws `kroki` blocks as an `<img>` loaded by the reader's browser from `kroki.gedicke.dev`. A reader who has not opened `kroki.gedicke.dev` has no Access session cookie and the image request may be redirected to the login page instead of loading. If so: open it once per browser, or give `kroki.` a bypass policy limited to the render paths (it has no write side and no egress).
+
 ## 8. Done when
 All Fleet bundles Ready; `kubectl get externalsecrets -A` all `SecretSynced`; `kubectl top nodes` works; every hostname answers with SSO on the new cluster; a burst test pod starts a node and it returns to 0; CNPG backups `completed`; old cluster retired (separate, irreversible, owner-approved).
 

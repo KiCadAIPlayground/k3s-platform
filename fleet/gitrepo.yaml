@@ -29,11 +29,17 @@ spec:
     - apps/tunnel-controller
     # docs
     - apps/wikijs
+    - apps/docs-site
+    - apps/kroki
+    - apps/d2
+    - apps/architecture
+    - apps/landscape
     # MCP gateway
     - apps/agentgateway-crds
     - apps/agentgateway
     - apps/mcp-gateway
     - apps/mcp-rancher
+    - apps/likec4
     # apps
     - apps/partdb
     - apps/dashy
@@ -46,4 +52,4 @@ spec:
     # housekeeping
     - apps/reloader
     - apps/token-rotation
-    # apps/kicad is deferred (not ported); apps/docs-site, apps/d2, apps/likec4, apps/landscape come with the docs-tooling PR.
+    # apps/kicad is deferred (not ported).

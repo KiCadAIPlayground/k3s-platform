@@ -23,7 +23,8 @@ ROLES=(
   # gateway has no such targets until KiCad returns on the new cluster
   "kicad|KiCad project tools|yes"
   "pcbtools|PCB tools workspace|yes"
-  "wiki|Wiki.js pages|yes"
+  "wiki|Wiki.js pages (read; .write = scoped write via wiki-<scope> targets)|yes"
+  "likec4|LikeC4 architecture model|no"
   "rancher|Rancher cluster management|no"
   "grafana|Grafana metrics/logs (read)|no"
 )

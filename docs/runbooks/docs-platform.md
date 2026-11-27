@@ -79,6 +79,7 @@ Authoritative: `meta/conventions.md` in the wiki repo. In one list:
 - No Wiki.js-only syntax (blocks, `{.class}`, page scripts).
 - `README.md` at the root is for GitHub readers; it is excluded from the site.
 - No secrets, ever.
+- **Kroki blocks must name our server.** Every ```` ```kroki ```` fence needs `::block-kroki{type="d2" server="https://kroki.gedicke.dev"}` on the previous non-blank line; without `server=` the reader's browser sends the diagram source to the public kroki.io. `scripts/lint-wiki-kroki.sh <wiki checkout>` enforces it; the docs-site builder runs it before every build and does not publish a new site while it fails. Add this rule to `meta/conventions.md` in the wiki repo.
 
 **Why Wiki.js-written pages stay MkDocs-compatible:** `wiki-bootstrap.sh` sets git storage to `localePrefix: false` (files at the repo root, not `en/...`), `sitePrefix: false`, `mapReadmeToHome: false`, `stripLeadingH1: false`. Wiki.js then writes `<path>.md` with the front matter above, which MkDocs reads as is. Pulls are authoritative including deletes: push access to the repo is write access to the wiki.
 
@@ -138,8 +139,8 @@ Facts the scripts rely on (and the open points): see the header of each script. 
 - `fleet/gitrepo.yaml` paths: `apps/docs-site`, `apps/kroki`, `apps/d2`, `apps/likec4`, `apps/architecture`, `apps/landscape`. `dependsOn` uses `k3s-platform-apps-external-secrets` (as in PR #1).
 - `apps/mcp-gateway` targets (host/port/path are the Services above):
   - `likec4`: condition `"mcp.likec4" in jwt.roles || "mcp.admin" in jwt.roles`, host `likec4-mcp.likec4.svc.cluster.local`, port 33335, path `/mcp`, `StreamableHTTP`, no auth policy.
-  - `wiki`: unchanged (read-only token now comes from `scripts/wiki-bootstrap.sh`, OpenBao `secret/cluster/mcp/wiki`; ExternalSecret `wiki-mcp-token` with `remoteRef.key: cluster/mcp/wiki`).
-  - `wiki-<scope>`: printed by `scripts/wiki-scope.sh` (condition `"mcp.wiki.write" in jwt.roles || "mcp.admin" in jwt.roles`).
+  - `wiki`: read-only token from `scripts/wiki-bootstrap.sh`, OpenBao `secret/cluster/mcp/wiki` (ExternalSecret `wiki-mcp-token`, `remoteRef.key: cluster/mcp/wiki`; `eso-mcp.hcl` allows `cluster/mcp/wiki` and `cluster/mcp/wiki-*`).
+  - `wiki-<scope>`: not in git until needed. `scripts/wiki-scope.sh <scope> <prefix> --apply` prints the target and ExternalSecret (condition `"mcp.wiki.write" in jwt.roles || "mcp.admin" in jwt.roles`); add them to `apps/mcp-gateway/gateway.yaml` and `secrets.yaml` by PR.
 - Entra: app roles `mcp.likec4` and `mcp.wiki.write` (dry-run script first).
 - CI: build and push the five first-party images (`docs-builder`, `k8s-d2-render`, `likec4-mcp`, `landscape`, `architecture-site`), then pin digests in the manifests.
 - Owner actions: the tokens above, Cloudflare Access for the five hostnames, OpenBao entries `cluster/docs-site/git`, `cluster/d2/wiki-token`, `cluster/mcp/wiki`, optional `cluster/docs-site/push`.

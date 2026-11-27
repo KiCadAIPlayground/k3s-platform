@@ -39,7 +39,7 @@ Ported from the old cluster's inventory (state 2026-11-26) and updated for `k3s-
 | 18 | Part-DB `APP_SECRET`, SAML SP key+cert, `OAUTH2_ENCRYPTION_KEY` | self-generated | OB `cluster/partdb/{app,saml,oauth}`; k8s `partdb/partdb-app-secret` | Part-DB | session signing, SAML, OAuth state (M) | do not rotate lightly ([partdb](partdb.md)) |
 | 19 | Part-DB OAuth signing keys | RSA pair | PVC `uploads/oauth_*.key` only | Part-DB | sign MCP OAuth tokens (M) | not in OB: back up |
 | 20 | Part-DB token, user `mcp-bot` | API token, scope `edit` | OB `cluster/mcp/partdb`; k8s `mcp/partdb-mcp-token` | gateway target `partdb` | group rights of `mcp-bot` (M) | new token in the UI (no create API), OB, ESO |
-| 21 | Wiki.js MCP token, user `mcp-bot` | Wiki.js API token | OB `cluster/mcp/wikijs`; k8s `mcp/wikijs-mcp-token` | gateway target `wiki` | read/write pages (M) | Wiki.js admin |
+| 21 | Wiki.js MCP token, user `mcp-bot` | Wiki.js API token | OB `cluster/mcp/wiki`; k8s `mcp/wiki-mcp-token` | gateway target `wiki` | read/write pages (M) | Wiki.js admin |
 | 22 | Wiki.js local admin password | Wiki.js | OB `cluster/wikijs/admin`; k8s `docs/wikijs-admin` | break-glass | full Wiki.js (M) | manual |
 | 23 | NetBox secrets | self-generated | OB `cluster/netbox/{app,db,oidc}`; k8s `netbox/netbox-app`, `-superuser`, `-db`, `-oidc` | NetBox | `secret_key`/peppers must never change (M) | [netbox](netbox.md) |
 | 24 | Grafana admin and MCP token | Grafana | OB `cluster/grafana/{oidc,admin}`, `cluster/mcp/grafana`; k8s `monitoring/*` | Grafana, gateway target `grafana` | Viewer SA token (L) | [monitoring](monitoring.md) |

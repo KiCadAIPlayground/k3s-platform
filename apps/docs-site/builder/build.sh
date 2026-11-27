@@ -57,6 +57,8 @@ build_serve() {
   sync_repo "$PLATFORM_REPO" "$WORK/platform" "$GIT_TOKEN_FILE"
   rev="$(git -C "$WORK/wiki" rev-parse --short HEAD)-$(git -C "$WORK/platform" rev-parse --short HEAD)"
   if [ -f "$WORK/last-rev" ] && [ "$(cat "$WORK/last-rev")" = "$rev" ] && [ -z "${FORCE:-}" ]; then echo "up to date ($rev)"; return 0; fi
+  # a ```kroki block without our server= would ship a request to the public kroki.io: do not build at all (lint lives in k3s-platform)
+  sh "$WORK/platform/scripts/lint-wiki-kroki.sh" "$WORK/wiki" || { echo "error: kroki lint failed, kept the previous sites"; return 1; }
   assemble
   render_diagrams "$WORK/docs-src"                                             # step 1 (shared)
   # site A: MkDocs keeps the fences; its d2/likec4 plugins draw them (likec4 embeds are interactive)
