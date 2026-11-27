@@ -70,6 +70,14 @@ ruby -ryaml -e '
   bad.each { |b| warn "FAIL: Ingress #{b} lacks disable-dns-management" }
   exit(bad.empty? ? 0 : 1)' "$all" || fail=1
 rm -f "$all"
+echo "== hetzner-k3s configs: command lists are plain strings (an unquoted ': ' turns a command into a mapping)"
+for c in cluster/*.yaml; do
+  ruby -ryaml -e 'y = YAML.load_file(ARGV[0]); bad = []
+    %w[additional_pre_k3s_commands additional_post_k3s_commands additional_packages].each { |k|
+      ([y] + (y["worker_node_pools"] || []) + [y["masters_pool"] || {}]).each { |h| (h[k] || []).each { |v| bad << "#{k}: #{v.inspect}" unless v.is_a?(String) } } }
+    bad.each { |b| warn "  #{ARGV[0]}: not a string: #{b}" }; exit(bad.empty? ? 0 : 1)' "$c" || note "hetzner-k3s config: $c"
+done
+
 echo "== secret-like strings"
 if grep -rnIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|tskey-[a-z]+-[A-Za-z0-9]{6,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hvs\.[A-Za-z0-9]{20,}|s\.[A-Za-z0-9]{24}\b|xox[bp]-|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,})' --exclude-dir=.git --exclude=verify.sh .; then note "secret-like string found"; fi
 
