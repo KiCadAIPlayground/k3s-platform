@@ -1,0 +1,2 @@
+# Fleet bundle: StorageClass hcloud-retain (Hetzner volumes that survive deleting the PVC).
+# No defaultNamespace: StorageClass is cluster-scoped. Every PVC in this repo names the class explicitly.

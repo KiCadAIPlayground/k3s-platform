@@ -1,0 +1,23 @@
+# Mount our SAML config over the image's file. Part-DB rebuilds its config cache (var/cache/docker) on every
+# pod start, so bump config-rev when saml-config.yaml changes.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: partdb
+spec:
+  template:
+    metadata:
+      annotations:
+        config-rev: "1"
+    spec:
+      containers:
+        - name: part-db
+          volumeMounts:
+            - name: saml-config
+              mountPath: /var/www/html/config/packages/nbgrp_onelogin_saml.yaml
+              subPath: nbgrp_onelogin_saml.yaml
+              readOnly: true
+      volumes:
+        - name: saml-config
+          configMap:
+            name: partdb-saml-config

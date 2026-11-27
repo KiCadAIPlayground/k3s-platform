@@ -1,0 +1,98 @@
+# MCP gateway (agentgateway)
+
+`https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.7.0 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it is redeployed unchanged except: the `kicad` and `pcbtools` targets are removed (KiCad is deferred) and `grafana` is added ([monitoring](monitoring.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
+
+## Targets
+| Target | What | Upstream identity / token (OpenBao) |
+|---|---|---|
+| `mslearn` | Microsoft Learn, remote (`learn.microsoft.com/api/mcp`) | none |
+| `wiki` | Wiki.js MCP (`/_mcp`, 19 tools), see the Wiki.js page in the wiki | Wiki.js user `mcp-bot`, `secret/cluster/mcp/wikijs` |
+| `partdb` | Part-DB built-in MCP, in-cluster (`partdb.partdb.svc`), see [partdb](partdb.md) | Part-DB user `mcp-bot`, token scope `edit`, `secret/cluster/mcp/partdb` |
+| `github` | `api.githubcopilot.com/mcp/` | owner's fine-grained token for org `KiCadAIPlayground` (acts as `gedicke-dev`), `secret/cluster/mcp/github` |
+| `grafana` | Grafana MCP (`apps/monitoring/overlay/grafana-mcp.yaml`), metrics and logs read-only, only `mcp.grafana` and `mcp.admin` (not `mcp.access`: logs can be sensitive) | Grafana service account token, see [monitoring](monitoring.md) |
+| `rancher` | rancher-ai-mcp v1.2.0-alpha.6 in ns `mcp` (`apps/mcp-rancher/`), only role `mcp.admin` (`k3s-admins`) | owner's Rancher API key, `RANCHER_URL=https://rancher.cattle-system`, `secret/cluster/mcp/rancher` |
+
+Upstream tokens are synced by ExternalSecrets: `apps/mcp-gateway/secrets.yaml` (wiki, partdb, github) and `apps/mcp-rancher` (rancher). Writes through the gateway are attributed to the bot or token owner, not to the caller. The MCP backend uses `failureMode: FailOpen`: if one target is down, the others still work.
+
+One endpoint carries all targets; per-project paths are optional (R-09.2). Part-DB is also reachable directly per person (D-22 revised).
+
+## Admin UI (read-only)
+agentgateway serves a read-only UI on port 15000. Changes only via git (`apps/mcp-gateway/gateway.yaml`, D-13).
+```sh
+kubectl -n mcp port-forward deploy/mcp-gateway 15000:15000
+# http://localhost:15000/ui/   and   http://localhost:15000/config_dump
+```
+
+## Pieces
+| What | Where |
+|---|---|
+| Gateway API CRDs v1.6.3, **experimental** channel | applied by hand (bootstrap, below) |
+| agentgateway CRDs + controller (Helm, OCI) | `apps/agentgateway-crds`, `apps/agentgateway` -> ns `agentgateway-system` |
+| Gateway `mcp-gateway` (ClusterIP), HTTPRoute `mcp`, backends, policy | `apps/mcp-gateway/gateway.yaml` -> ns `mcp` |
+| Hostname `mcp.gedicke.dev` -> `http://mcp-gateway.mcp.svc:80`: Ingress `mcp-gateway`, class `cloudflare-tunnel` | `apps/mcp-gateway/ingress.yaml` ([dns](dns.md)) |
+
+No Cloudflare Access in front of `mcp.` (D-13): the gateway authenticates itself.
+
+The Gateway Service must stay `ClusterIP` (AgentgatewayParameters `internal-gateway`). With the default `LoadBalancer` type, the Hetzner CCM would create a paid Hetzner load balancer.
+
+## Bootstrap (once, or after a cluster rebuild)
+```sh
+kubectl apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml
+```
+
+## Entra app "MCP Gateway (k3s)"
+- appId: `~/.config/entra-mcp-appid`, also in `gateway.yaml`. It is not a secret: the app is a **public client** and has no secret.
+- Redirects:
+  - Mobile/desktop: `http://localhost:8080/callback` for Claude Code. Entra ignores the port on loopback, but the path must match.
+  - Mobile/desktop: `http://localhost:6274/oauth/callback` for MCP Inspector.
+  - Mobile/desktop: `http://127.0.0.1:33418` and `http://127.0.0.1:33418/` (both spellings needed) for VS Code's built-in MCP client, plus Web `https://vscode.dev/redirect`. Verified 2026-11-24. A new redirect takes a minute or two to apply in Entra (AADSTS50011 meanwhile).
+  - Web: `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback` for claude.ai connectors. **Untested.**
+- Expose an API: `api://<appId>`, scope `mcp_access`. Access tokens are v2 (`requestedAccessTokenVersion: 2`); v1 tokens fail the issuer check with a 401.
+- App roles (assignment required):
+  - `mcp.access`, assigned to group `pcb-team`;
+  - `mcp.admin`, assigned to group `k3s-admins`, for the `rancher` target.
+  - Route authorization accepts any `mcp.*` role (403 without one).
+  - Fine-grained roles `mcp.<target>` and `mcp.<target>.write` are being introduced, see [identity](identity.md). Until migrated, each target also accepts the coarse `mcp.access` / `mcp.admin` (compat, marked TODO in `gateway.yaml`). Create them with `scripts/entra-roles.sh` (dry-run by default).
+- "Assignment required": on. Anyone not assigned can't get a token at all.
+- Admin consent for `mcp_access` is granted, so team members don't see a consent screen.
+
+Add a person: put them in `pcb-team` (or `k3s-admins`), nothing else.
+
+## Per-target visibility and tool filtering
+- A per-target `condition` (CEL) hides a whole target per caller, e.g. `'"mcp.admin" in jwt.roles'` on `rancher`. Callers without the role don't see its tools at all.
+- MCP authorization (CEL on the tool name) can allow or deny single tools of a target: policy `mcp-tool-authz` (`backend.mcp.authorization`, variables `mcp.tool.target` / `mcp.tool.name`) lets Part-DB write tools through only with `mcp.partdb.write` (or the compat roles).
+
+## Connect a client
+- Claude Code: `claude mcp add --transport http k3s https://mcp.gedicke.dev/team/mcp`, then `/mcp` -> authenticate (verified end to end). The gateway answers dynamic client registration with the Entra appId, so no client ID is needed. Teams normally get this through the `pcb-team` plugin, see the `claude-plugins` repo.
+- VS Code / Insiders (built-in MCP, Copilot agent mode): install link in Dashy, or `MCP: Add Server` -> HTTP -> the URL. Verified. The links are in Dashy.
+- claude.ai: Settings -> Connectors -> Add custom connector -> `https://mcp.gedicke.dev/team/mcp`. **Untested.**
+
+## Checks
+```sh
+curl -si -X POST https://mcp.gedicke.dev/mcp -H 'Content-Type: application/json' -d '{}' | grep -iE '^HTTP|www-auth'   # 401 + resource_metadata
+curl -s https://mcp.gedicke.dev/.well-known/oauth-protected-resource/mcp
+curl -s https://mcp.gedicke.dev/.well-known/oauth-authorization-server/mcp
+curl -s https://mcp.gedicke.dev/.well-known/oauth-protected-resource/team/mcp   # alias, verified
+kubectl -n mcp get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
+kubectl -n mcp logs deploy/mcp-gateway
+```
+
+## Add an MCP server
+Add a target to `AgentgatewayBackend/mcp-backend` in `gateway.yaml`. The backend has `failureMode: FailOpen`: a target that is down or misconfigured does not break the endpoint, it just has no tools, so always check `tools/list` for the new `<target>_` prefix after deploy.
+- In-cluster, streamable HTTP: `static: {host: <svc>.<ns>.svc.cluster.local, port: <port>}`. The path defaults to `/mcp`.
+- Remote HTTPS: also set `path` and `policies.tls.sni`, like the `mslearn` target.
+- Add the path to the HTTPRoute matches only if you want a new endpoint (the existing `/mcp` and `/team/mcp` already carry every target).
+
+### Target that needs a secret (upstream token or header)
+1. Put the value in OpenBao `secret/cluster/mcp/<name>` (from a mode-600 file via stdin, never in chat), see [openbao](openbao.md).
+2. Add an `ExternalSecret` in `apps/mcp-<name>/` that creates a Secret (e.g. `rancher-mcp-token`).
+3. On the target in `mcp-backend`, set `static.policies.auth.secretRef: {name: <secret>, key: <key>}` and, if the server wants a header other than `Authorization: Bearer`, `location.header.name` (`rancher`: `R_token`). See the `rancher` target in `apps/mcp-gateway/gateway.yaml`.
+4. Add a per-target `condition` if only some callers should see it. For a new `apps/mcp-<name>` bundle add its path to `fleet/gitrepo.yaml`; ExternalSecrets for a plain upstream token can go in `apps/mcp-gateway/secrets.yaml`.
+5. PR, merge, Fleet deploys. Check with `kubectl -n mcp get pods` and a `tools/list` as a permitted and a non-permitted user.
+
+### rancher-mcp: bump the image
+Upstream (`rancher/rancher-ai-mcp`) publishes images only to Rancher's private Prime registry, so we build from our fork.
+1. Sync the fork `KiCadAIPlayground/rancher-ai-mcp` with upstream.
+2. Run the workflow `kicadai-image` (manual) with the upstream tag as input. It builds `ghcr.io/kicadaiplayground/rancher-ai-mcp:<tag>`.
+3. Check the ghcr package is public (the cluster pulls without a pull secret).
+4. Change the pinned tag in `apps/mcp-rancher/`, open a PR, merge. It is still alpha: read the release notes first and re-test tool listing as admin and as a plain team member.

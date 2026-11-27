@@ -1,0 +1,7 @@
+# Applied by Fleet on top of the rendered Helm chart (see apps/wikijs/overlay for why).
+resources:
+  - secrets.yaml
+  - grafana-mcp.yaml
+  # Long-term storage, both OFF. To enable one, uncomment its file here AND the matching block in ../values.yaml.
+  # - thanos-objstore.yaml
+  # - azure-monitor.yaml

@@ -1,0 +1,16 @@
+# Fleet bundle: CNPG-I barman-cloud plugin (chart 0.9.0, plugin v0.16.0): base backups and WAL archiving to S3.
+# Must live in the operator's namespace. Needs cert-manager (mTLS certificates) and the operator (CRDs/RBAC group).
+# Idle until a Cluster references it (see overlay/cnpg-backup*.yaml in the app bundles).
+defaultNamespace: cnpg-system
+dependsOn:
+  - name: k3s-platform-apps-cert-manager
+  - name: k3s-platform-apps-cnpg
+helm:
+  releaseName: plugin-barman-cloud
+  repo: https://cloudnative-pg.github.io/charts
+  chart: plugin-barman-cloud
+  version: 0.9.0
+  values:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}

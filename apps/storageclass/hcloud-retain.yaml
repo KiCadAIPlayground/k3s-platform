@@ -1,0 +1,12 @@
+# Same parameters as the class hetzner-k3s installs (hcloud-volumes: provisioner csi.hetzner.cloud,
+# WaitForFirstConsumer, allowVolumeExpansion), except reclaimPolicy Retain: deleting a PVC (or a whole app by mistake)
+# leaves the Hetzner volume and its data behind. Orphaned volumes then have to be deleted by hand (hcloud volume list).
+# NOT marked as default: hcloud-volumes (created by hetzner-k3s) already is, and two defaults make PVCs without a class ambiguous.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: hcloud-retain
+provisioner: csi.hetzner.cloud
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer

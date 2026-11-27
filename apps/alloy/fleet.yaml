@@ -1,0 +1,11 @@
+# Fleet bundle: Grafana Alloy as DaemonSet (one node: one pod), ships pod logs to Loki. Replaces Promtail (EOL).
+defaultNamespace: monitoring
+helm:
+  releaseName: alloy
+  chart: alloy
+  repo: https://grafana.github.io/helm-charts
+  version: 1.16.0
+  valuesFiles:
+    - values.yaml
+dependsOn:
+  - name: k3s-platform-apps-loki

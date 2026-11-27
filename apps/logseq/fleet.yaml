@@ -1,0 +1,5 @@
+# Fleet bundle: headless Logseq 2.0 desktop (Selkies) at https://notes.gedicke.dev, mcp-logseq sidecar (via the
+# gateway only) and the static Logseq web app at https://logseq.gedicke.dev. Runbook: docs/runbooks/logseq.md
+defaultNamespace: logseq
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

@@ -1,0 +1,169 @@
+# kube-prometheus-stack 94.1.0 (operator v0.95.2). Release `kps`, namespace `monitoring`. Everything ClusterIP.
+# Services: kps-prometheus:9090 (name kps-kube-prometheus-stack-prometheus), Grafana kps-grafana:80, Alertmanager.
+fullnameOverride: kps
+# Only Fleet applies this; no admission webhook patch jobs (hook Jobs and Fleet do not mix well)
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 192Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 10m, memory: 16Mi}
+      limits: {memory: 64Mi}
+
+# k3s runs controller-manager, scheduler, kube-proxy and etcd inside the k3s process, bound to 127.0.0.1
+# (etcd metrics are off unless --etcd-expose-metrics). Their default ServiceMonitors would be permanently down,
+# so both the scrape targets and the rules that alert on them are switched off.
+# To get them: set the k3s args (kube-controller-manager-arg=bind-address=0.0.0.0 etc.) in the cluster config, re-run create.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+windowsMonitoring: {enabled: false}
+# CoreDNS (hetzner-k3s ships its own, Service kube-dns has the metrics port 9153): keep the default monitor.
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    retentionSize: 16GB # PVC is 20Gi: leaves room for WAL and compaction
+    scrapeInterval: 60s # default 30s; halves memory and samples, enough for a one-node cluster
+    evaluationInterval: 60s
+    # pick up every ServiceMonitor/PodMonitor/rule in the cluster, not only those labelled with the release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 150m, memory: 768Mi}
+      limits: {memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: hcloud-retain
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests: {storage: 20Gi}
+
+    # ---- Long-term storage options, both OFF. Details: docs/runbooks/monitoring.md ----
+    # (a) Thanos sidecar + Hetzner Object Storage. Needs ExternalSecret thanos-objstore (overlay/thanos-objstore.yaml,
+    #     enable it in overlay/kustomization.yaml) and thanosService below. Sidecar costs about 64-128 Mi RAM.
+    # thanos:
+    #   objectStorageConfig:
+    #     existingSecret: {name: thanos-objstore, key: objstore.yml}
+    # (b) remote_write straight to an Azure Monitor workspace (Managed Prometheus), Entra app auth (Prometheus >= 2.48).
+    #     Needs ExternalSecret azure-monitor (overlay/azure-monitor.yaml, enable in overlay/kustomization.yaml).
+    #     The ingestion URL is the "metrics ingestion endpoint" of the workspace's DCR plus
+    #     /dataCollectionRules/<dcr-id>/streams/Microsoft-PrometheusMetrics/api/v1/write?api-version=2023-04-24
+    # remoteWrite:
+    #   - url: "<metrics ingestion endpoint>/dataCollectionRules/<dcr immutable id>/streams/Microsoft-PrometheusMetrics/api/v1/write?api-version=2023-04-24"
+    #     azureAd:
+    #       cloud: AzurePublic
+    #       oauth:
+    #         clientId: "<application (client) id of the Entra app 'Prometheus remote write (k3s)'>"
+    #         tenantId: "<directory (tenant) id>"
+    #         clientSecret: {name: azure-monitor, key: client-secret}
+    #     # cost scales with samples: send only this allow-list (extend deliberately after measuring, see runbook)
+    #     writeRelabelConfigs:
+    #       - sourceLabels: [__name__]
+    #         action: keep
+    #         regex: >-
+    #           up|node_cpu_seconds_total|node_memory_(MemTotal|MemAvailable|MemFree|Buffers|Cached)_bytes|node_filesystem_(avail|size)_bytes|node_load(1|5|15)|node_network_(receive|transmit)_bytes_total|node_disk_(read|written)_bytes_total|container_cpu_usage_seconds_total|container_memory_working_set_bytes|kube_pod_status_phase|kube_pod_container_status_(restarts_total|ready)|kube_deployment_status_replicas(_available)?|kube_statefulset_status_replicas_ready|kube_node_status_condition|kubelet_volume_stats_(used|capacity)_bytes|apiserver_request_total|apiserver_request_duration_seconds_(sum|count)|partdb_.*|wiki_.*
+    #     queueConfig: {maxSamplesPerSend: 2000, capacity: 10000}
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+    # no volume: silences are lost on restart (accepted for now)
+  # TODO(owner): no receiver yet; the default config routes everything to "null". Add e-mail/Teams/ntfy
+  # under `config:` (secrets via ExternalSecret + alertmanagerSpec.secrets) once you decide where alerts should go.
+
+# thanosService/thanosServiceMonitor: enable together with prometheusSpec.thanos (see above)
+# thanosService: {enabled: true}
+# thanosServiceMonitor: {enabled: true}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 64Mi}
+
+grafana:
+  # Hostname via the Cloudflare tunnel controller (apps/tunnel-controller)
+  ingress:
+    enabled: true
+    ingressClassName: cloudflare-tunnel
+    annotations:
+      # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+      cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+    hosts: [grafana.gedicke.dev]
+    path: /
+  # Grafana's own state (users, service accounts, MCP token) lives in SQLite: keep it on a volume
+  persistence:
+    enabled: true
+    type: pvc
+    storageClassName: hcloud-retain
+    size: 10Gi # Hetzner minimum
+  deploymentStrategy: {type: Recreate} # RWO volume
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 384Mi}
+  sidecar:
+    resources:
+      requests: {cpu: 5m, memory: 48Mi}
+      limits: {memory: 64Mi}
+  admin:
+    existingSecret: grafana-admin # OpenBao secret/cluster/grafana/admin (keys admin-user, admin-password): break-glass
+    userKey: admin-user
+    passwordKey: admin-password
+  envValueFrom:
+    GF_AZUREAD_CLIENT_ID: {secretKeyRef: {name: grafana-oidc, key: client_id}}
+    GF_AZUREAD_CLIENT_SECRET: {secretKeyRef: {name: grafana-oidc, key: client_secret}}
+    GF_AZUREAD_TENANT_ID: {secretKeyRef: {name: grafana-oidc, key: tenant_id}}
+  grafana.ini:
+    server:
+      root_url: https://grafana.gedicke.dev
+    users:
+      allow_sign_up: false
+    auth:
+      disable_login_form: true # SSO only; local admin = break-glass via basic auth (docs/runbooks/monitoring.md)
+    auth.azuread:
+      enabled: true
+      name: Microsoft Entra ID
+      allow_sign_up: true # create the Grafana user on first SSO login (the app role decides if that is allowed)
+      auto_login: false
+      client_id: $__env{GF_AZUREAD_CLIENT_ID}
+      client_secret: $__env{GF_AZUREAD_CLIENT_SECRET}
+      scopes: openid email profile
+      auth_url: https://login.microsoftonline.com/$__env{GF_AZUREAD_TENANT_ID}/oauth2/v2.0/authorize
+      token_url: https://login.microsoftonline.com/$__env{GF_AZUREAD_TENANT_ID}/oauth2/v2.0/token
+      allowed_organizations: $__env{GF_AZUREAD_TENANT_ID}
+      # PROVISIONAL role names (docs/identity.md convention: app role values on the Entra app "Grafana (k3s)").
+      # No matching app role -> no login (strict).
+      role_attribute_path: "contains(roles[*], 'grafana.admin') && 'Admin' || contains(roles[*], 'grafana.editor') && 'Editor' || contains(roles[*], 'grafana.viewer') && 'Viewer'"
+      role_attribute_strict: true
+      allow_assign_grafana_admin: false
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      jsonData:
+        maxLines: 1000

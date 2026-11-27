@@ -1,0 +1,10 @@
+# Fleet bundle: OpenBao (secret store), single node, Raft storage, static-key auto-unseal.
+# Bootstrap (unseal key Secret, init, auth config) is manual: docs/runbooks/openbao.md
+defaultNamespace: openbao
+helm:
+  releaseName: openbao
+  repo: https://openbao.github.io/openbao-helm
+  chart: openbao
+  version: 0.30.8 # OpenBao v2.7.3
+  valuesFiles:
+    - values.yaml

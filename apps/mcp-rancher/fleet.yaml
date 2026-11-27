@@ -1,0 +1,5 @@
+# Fleet bundle: rancher-mcp (rancher/rancher-ai-mcp, alpha) target `rancher` on the gateway, k3s-admins only.
+defaultNamespace: mcp
+dependsOn:
+  - name: k3s-platform-apps-mcp-gateway
+  - name: k3s-platform-apps-external-secrets

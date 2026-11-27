@@ -1,0 +1,14 @@
+# Fleet bundle: NetBox (IPAM/DCIM) at https://netbox.gedicke.dev, behind Entra login (python-social-auth) with a local break-glass superuser.
+# Runbook (also the "add a new app to Fleet" walkthrough): docs/runbooks/netbox.md
+defaultNamespace: netbox
+helm:
+  releaseName: netbox
+  chart: oci://ghcr.io/netbox-community/netbox-chart/netbox
+  version: 8.3.117
+  valuesFiles:
+    - values.yaml
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+  - name: k3s-platform-apps-cnpg # the Postgres Cluster in overlay/cnpg.yaml needs the operator CRDs
+kustomize:
+  dir: overlay

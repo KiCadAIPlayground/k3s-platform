@@ -1,0 +1,82 @@
+---
+# Throwaway test cluster: same shape as cluster_config.yaml, but cheap and deletable. Create, check, delete the same day.
+# HCLOUD_TOKEN and TAILSCALE_AUTH_KEY (use a reusable, pre-approved key, as hetzner-k3s requires; autoscaled nodes join later; revoke it after the test) come from the environment. Checklist: docs/bootstrap.md "Test cluster".
+cluster_name: k3s-test
+kubeconfig_path: "./kubeconfig-test" # gitignored
+k3s_version: v1.36.6+k3s1 # same as production, otherwise the test says nothing
+config_format_version: 1
+
+image: alma-9
+autoscaling_image: alma-9
+
+networking:
+  ssh:
+    port: 22
+    use_agent: false
+    public_key_path: "~/.ssh/id_ed25519.pub"
+    private_key_path: "~/.ssh/id_ed25519"
+  tailscale:
+    enabled: true
+    hostname_suffix: "taila8accf.ts.net"
+  allowed_networks:
+    ssh:
+      - 10.0.0.0/8
+    api:
+      - 10.0.0.0/8
+  node_port_firewall_enabled: false
+  public_network:
+    ipv4: true
+    ipv6: true
+  private_network:
+    enabled: true
+    subnet: 10.1.0.0/16 # different from production so both can be on the same tailnet/project without overlap
+  cni:
+    enabled: true
+    encryption: false
+    mode: flannel
+
+schedule_workloads_on_masters: true
+
+masters_pool:
+  instance_type: cpx32 # 4 vCPU / 8 GB
+  instance_count: 1
+  locations:
+    - hel1
+
+worker_node_pools:
+  - name: burst-ded
+    instance_type: cpx32 # cheap stand-in for ccx23 (a real dedicated type is not needed to test scale-up/down)
+    location: hel1
+    labels:
+      - key: workload
+        value: burst
+    taints:
+      - key: workload
+        value: burst:NoSchedule
+    autoscaling:
+      enabled: true
+      min_instances: 0
+      max_instances: 1
+  - name: burst-shared
+    instance_type: cpx32
+    location: hel1
+    labels:
+      - key: workload
+        value: burst
+    taints:
+      - key: workload
+        value: burst:NoSchedule
+    autoscaling:
+      enabled: true
+      min_instances: 0
+      max_instances: 1
+
+addons:
+  metrics_server:
+    enabled: true
+  cluster_autoscaler:
+    enabled: true
+    container_image_tag: v1.36.2 # must match the k3s minor
+    scale_down_delay_after_add: "3m" # shorter than production so the "back to 0" check finishes quickly
+
+protect_against_deletion: false # delete without ceremony

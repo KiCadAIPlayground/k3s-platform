@@ -1,0 +1,57 @@
+injector:
+  enabled: false
+csi:
+  enabled: false
+ui:
+  enabled: true # ClusterIP only; reach it via kubectl port-forward over Tailscale
+server:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  dataStorage:
+    size: 10Gi # Hetzner volume minimum
+    storageClass: hcloud-retain # explicit: the raft data survives a deleted PVC
+  # Static auto-unseal key: Secret openbao-unseal-key (created by hand, never in git)
+  volumes:
+    - name: unseal-key
+      secret:
+        secretName: openbao-unseal-key
+  volumeMounts:
+    - name: unseal-key
+      mountPath: /openbao/unseal
+      readOnly: true
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+      disable_mlock = true
+      api_addr = "http://openbao.openbao.svc:8200"
+      cluster_addr = "http://openbao-0.openbao-internal:8201"
+
+      listener "tcp" {
+        tls_disable = 1 # in-cluster only; no public hostname
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+      }
+
+      # Raft for built-in snapshots (bao operator raft snapshot save)
+      storage "raft" {
+        path = "/openbao/data"
+        node_id = "openbao-0"
+      }
+
+      # Audit log of every request (declarative only in OpenBao 2.x)
+      audit "file" "to-stdout" {
+        description = "Audit log to the pod's stdout (kubectl logs)"
+        options {
+          file_path = "stdout"
+        }
+      }
+
+      seal "static" {
+        current_key_id = "k3s-20261123"
+        current_key = "file:///openbao/unseal/unseal.key"
+      }

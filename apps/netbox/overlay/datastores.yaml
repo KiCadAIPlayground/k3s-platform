@@ -1,0 +1,43 @@
+# Valkey as an official upstream image instead of the Bitnami subchart (see values.yaml); tag pinned with the multi-arch index digest.
+# Postgres is not here any more: CloudNativePG Cluster netbox-db in cnpg.yaml.
+apiVersion: v1
+kind: Service
+metadata: {name: netbox-valkey, namespace: netbox}
+spec:
+  selector: {app: netbox-valkey}
+  ports: [{name: valkey, port: 6379}]
+---
+# No PVC on purpose: Valkey only holds the cache and the RQ job queue (queued jobs are lost on restart at worst);
+# all real data is in Postgres.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: netbox-valkey, namespace: netbox}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: netbox-valkey}}
+  template:
+    metadata: {labels: {app: netbox-valkey}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 999, runAsGroup: 999, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:8.1@sha256:5032c4dd7abe08d6fd9382054608183e2bf1f7e3895ef619b8784698454325f7
+          command: ["/bin/sh", "-c", 'exec valkey-server --requirepass "$VALKEY_PASSWORD" --save "" --appendonly no --dir /tmp']
+          ports: [{name: valkey, containerPort: 6379}]
+          env:
+            - name: VALKEY_PASSWORD
+              valueFrom: {secretKeyRef: {name: netbox-db, key: valkey-password}}
+            - name: REDISCLI_AUTH # valkey-cli reads it, so the password stays off the probe command line
+              valueFrom: {secretKeyRef: {name: netbox-db, key: valkey-password}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+          readinessProbe: {exec: {command: [/bin/sh, -c, 'valkey-cli ping | grep -q PONG']}, periodSeconds: 10}
+          livenessProbe: {exec: {command: [/bin/sh, -c, 'valkey-cli ping | grep -q PONG']}, periodSeconds: 20, failureThreshold: 6}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}

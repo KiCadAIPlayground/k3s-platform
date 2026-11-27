@@ -1,0 +1,248 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp
+---
+# ClusterIP, not LoadBalancer: the Hetzner CCM would otherwise create a paid Hetzner LB.
+# the Cloudflare tunnel (apps/tunnel-controller, Ingress in ingress.yaml) is the only way in.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: internal-gateway
+  namespace: mcp
+spec:
+  service:
+    spec:
+      type: ClusterIP
+  resources: # the proxy pod the controller creates for the Gateway
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: mcp-gateway
+  namespace: mcp
+spec:
+  gatewayClassName: agentgateway
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: internal-gateway
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+# Entra's signing keys (JWKS) for token validation
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: entra-jwks
+  namespace: mcp
+spec:
+  static:
+    host: login.microsoftonline.com
+    port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: entra-jwks
+  namespace: mcp
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: entra-jwks
+  validation:
+    hostname: login.microsoftonline.com
+    wellKnownCACertificates: System
+---
+# All MCP servers behind one endpoint; tool names get a "<target>_" prefix.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-backend
+  namespace: mcp
+spec:
+  mcp:
+    # a target that is down (or whose credentials are missing) is skipped instead of failing the whole endpoint
+    failureMode: FailOpen
+    targets:
+      # remote pass-through, public, no upstream credentials (R-09.6)
+      - name: mslearn
+        condition: '"mcp.mslearn" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: learn.microsoft.com
+          port: 443
+          path: /api/mcp
+          policies:
+            tls:
+              sni: learn.microsoft.com
+      # Part-DB built-in MCP, as Part-DB user mcp-bot (token scope edit). Per-person access stays possible
+      # directly at https://partdb.gedicke.dev/mcp (Part-DB OAuth via SSO).
+      - name: partdb
+        condition: '"mcp.partdb" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: partdb.partdb.svc.cluster.local
+          port: 80
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: partdb-mcp-token
+                key: token
+      # GitHub's official remote MCP server, fine-grained token of the owner (org KiCadAIPlayground)
+      - name: github
+        condition: '"mcp.github" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: api.githubcopilot.com
+          port: 443
+          path: /mcp/
+          protocol: StreamableHTTP
+          policies:
+            tls:
+              sni: api.githubcopilot.com
+            auth:
+              secretRef:
+                name: github-mcp-token
+                key: token
+      # kicad and pcbtools targets are removed on purpose: KiCad is deferred on the new cluster.
+      # When it returns, restore them from the k3s-cluster archive (apps/mcp-gateway/gateway.yaml) together with
+      # their ExternalSecrets (secrets.yaml), the eso-mcp policy lines and the token-rotation paths.
+      # Wiki.js 3 built-in MCP (/_mcp), as Wiki.js user mcp-bot (group "AI agents": use:mcp, read + edit pages)
+      - name: wiki
+        condition: '"mcp.wiki" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: wiki.docs.svc.cluster.local
+          port: 80
+          path: /_mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: wikijs-mcp-token
+                key: token
+      # Grafana MCP (apps/monitoring/overlay/grafana-mcp.yaml): metrics (Prometheus) and logs (Loki), read only.
+      # Deliberately NOT part of mcp.access: logs can contain sensitive data. Only mcp.grafana and mcp.admin.
+      - name: grafana
+        condition: '"mcp.grafana" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: grafana-mcp.monitoring.svc.cluster.local
+          port: 8000
+          path: /mcp
+          protocol: StreamableHTTP
+      # rancher-mcp (apps/mcp-rancher), admin token: the target only exists for callers with app role mcp.admin
+      - name: rancher
+        condition: '"mcp.rancher" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: rancher-mcp.mcp.svc.cluster.local
+          port: 9092
+          path: /
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: rancher-mcp-token
+                key: token
+              location:
+                header:
+                  name: R_token
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp
+  namespace: mcp
+spec:
+  parentRefs:
+    - name: mcp-gateway
+  rules:
+    - backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-backend
+      matches:
+        - path: {type: PathPrefix, value: /mcp}
+        # OAuth discovery: without these the client gets 404 during login
+        - path: {type: PathPrefix, value: /.well-known/oauth-protected-resource/mcp}
+        - path: {type: PathPrefix, value: /.well-known/oauth-authorization-server/mcp}
+        # /team/mcp: the documented team endpoint (R-09.2); same servers as /mcp for now
+        - path: {type: PathPrefix, value: /team/mcp}
+        - path: {type: PathPrefix, value: /.well-known/oauth-protected-resource/team/mcp}
+        - path: {type: PathPrefix, value: /.well-known/oauth-authorization-server/team/mcp}
+---
+# Entra login (Entra app "MCP Gateway (k3s)", public client, docs/runbooks/mcp-gateway.md).
+# Only tokens with an mcp.* app role get in (docs/identity.md): the coarse mcp.access / mcp.admin or a per-target mcp.<target>[.write].
+# Per-target visibility is the `condition` on each target in mcp-backend, per-tool rules are in mcp-tool-authz below.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-entra-authn
+  namespace: mcp
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: mcp
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: "https://login.microsoftonline.com/e32ddde1-023a-4b9b-8224-04d7968fc9d1/v2.0"
+          audiences:
+            - "api://0b67511e-5ece-4099-85e2-8502702c495f"
+            - "0b67511e-5ece-4099-85e2-8502702c495f"
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: entra-jwks
+                port: 443
+              jwksPath: "/e32ddde1-023a-4b9b-8224-04d7968fc9d1/discovery/v2.0/keys"
+      mcp:
+        provider: Entra
+        clientId: "0b67511e-5ece-4099-85e2-8502702c495f"
+        resourceMetadata:
+          scopesSupported:
+            - "api://0b67511e-5ece-4099-85e2-8502702c495f/mcp_access"
+          bearerMethodsSupported:
+            - header
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - 'jwt.roles.exists(r, r.startsWith("mcp."))'
+---
+# Per-tool rules (backend.mcp.authorization; Allow = a tool is visible/callable if ANY expression matches).
+# Part-DB: only read verbs (get/list/search/advanced_search) are open; every other tool needs mcp.partdb.write. Prompts/resources have no mcp.tool and pass. Everything else is unrestricted here (the target conditions gate it).
+# TODO(identity/roles): after the roles are assigned (docs/identity.md, migration), drop "mcp.access" from here and from the target conditions.
+# Tool name prefix: the tool name may carry the "<target>_" prefix, so the regex accepts both.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-tool-authz
+  namespace: mcp
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: mcp-backend
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - >-
+              !has(mcp.tool)
+              || mcp.tool.target != "partdb"
+              || mcp.tool.name.matches("^(partdb_)?(get|list|search|advanced_search)_")
+              || "mcp.partdb.write" in jwt.roles || "mcp.admin" in jwt.roles || "mcp.access" in jwt.roles

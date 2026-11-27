@@ -1,0 +1,23 @@
+# Account id, tunnel name and API token all come from Secret cloudflare-tunnel (overlay/secrets.yaml); nothing in git.
+cloudflare:
+  secretRef:
+    name: cloudflare-tunnel
+    accountIDKey: account_id
+    tunnelNameKey: tunnel_name
+    apiTokenKey: api_token
+ingressClass:
+  name: cloudflare-tunnel # the value every Ingress in apps/ uses
+  isDefaultClass: false
+# Pinned tags (chart defaults, pinned here so a chart bump does not move them silently)
+image:
+  tag: v0.1.0
+cloudflared:
+  image:
+    tag: 2026.7.3-host-metrics.1
+  replicaCount: 1 # one node; raise with more always-on nodes (and set podAntiAffinity: true)
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 128Mi}
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 128Mi}

@@ -1,0 +1,17 @@
+# Rancher is installed by hand with Helm, not via Fleet (Fleet runs inside Rancher): docs/bootstrap.md step 3.
+#   helm repo add rancher-stable https://releases.rancher.com/server-charts/stable
+#   helm upgrade --install rancher rancher-stable/rancher --version 2.15.3 \
+#     -n cattle-system --create-namespace -f apps/rancher/values.yaml
+# Before upgrading Rancher or k3s, check the Rancher support matrix (2.15.3 certifies k3s 1.34-1.36).
+# The chart's Ingress is served by the Cloudflare tunnel controller (apps/tunnel-controller). The controller does not
+# exist yet when Rancher is installed, so the Ingress just sits there until the tunnel-controller bundle is up.
+hostname: rancher.gedicke.dev
+tls: external # Cloudflare terminates TLS, the tunnel speaks plain HTTP to the service
+ingress:
+  enabled: true
+  ingressClassName: cloudflare-tunnel
+  extraAnnotations:
+    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+  servicePort: 80
+replicas: 1

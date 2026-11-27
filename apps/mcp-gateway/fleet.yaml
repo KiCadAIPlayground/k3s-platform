@@ -1,0 +1,5 @@
+# Fleet bundle: the team's MCP endpoint https://mcp.gedicke.dev/mcp (R-09), Entra login via agentgateway's Entra bridge.
+defaultNamespace: mcp
+dependsOn:
+  - name: k3s-platform-apps-agentgateway
+  - name: k3s-platform-apps-external-secrets

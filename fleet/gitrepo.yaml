@@ -1,0 +1,49 @@
+# Fleet GitRepo: deploys the bundles under apps/ from main to the local cluster.
+# Bootstrap (once, by hand; Fleet can't deploy its own GitRepo), see docs/bootstrap.md step 4:
+#   kubectl apply -f fleet/gitrepo.yaml
+# Repo access: read-only deploy key "fleet@k3s-platform" on KiCadAIPlayground/k3s-platform (private repo).
+# The private key lives in ~/.config/fleet-k3s-platform-deploykey (Mac, mode 600) and in the Secret
+# fleet-local/fleet-k3s-platform-deploykey (type kubernetes.io/ssh-auth, with known_hosts), see docs/runbooks/fleet.md.
+# Bundle names are "<gitrepo name>-<path with dashes>", e.g. k3s-platform-apps-external-secrets (used in dependsOn).
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: k3s-platform
+  namespace: fleet-local
+spec:
+  repo: git@github.com:KiCadAIPlayground/k3s-platform.git
+  branch: main
+  clientSecretName: fleet-k3s-platform-deploykey
+  paths:
+    # storage and CRD providers first (Fleet orders by dependsOn, not by this list)
+    - apps/storageclass
+    # secrets
+    - apps/external-secrets
+    - apps/external-secrets-config
+    - apps/openbao
+    # databases
+    - apps/cert-manager
+    - apps/cnpg
+    - apps/cnpg-barman-plugin
+    # ingress: Ingress objects with class cloudflare-tunnel become routes + DNS records
+    - apps/tunnel-controller
+    # docs
+    - apps/wikijs
+    # MCP gateway
+    - apps/agentgateway-crds
+    - apps/agentgateway
+    - apps/mcp-gateway
+    - apps/mcp-rancher
+    # apps
+    - apps/partdb
+    - apps/dashy
+    - apps/netbox
+    - apps/logseq
+    # monitoring
+    - apps/monitoring
+    - apps/loki
+    - apps/alloy
+    # housekeeping
+    - apps/reloader
+    - apps/token-rotation
+    # apps/kicad is deferred (not ported); apps/docs-site, apps/d2, apps/likec4, apps/landscape come with the docs-tooling PR.

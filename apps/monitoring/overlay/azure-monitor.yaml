@@ -1,0 +1,12 @@
+# DISABLED (not listed in kustomization.yaml). Client secret of the Entra app that remote_writes to the Azure Monitor
+# workspace (role "Monitoring Metrics Publisher" on the workspace's DCR). OpenBao: secret/cluster/monitoring/azure-monitor, key client_secret.
+# Enable together with the `remoteWrite:` block in ../values.yaml (docs/runbooks/monitoring.md).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: azure-monitor, namespace: monitoring}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: azure-monitor}
+  data:
+    - {secretKey: client-secret, remoteRef: {key: cluster/monitoring/azure-monitor, property: client_secret}}

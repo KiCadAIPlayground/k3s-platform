@@ -1,0 +1,8 @@
+# kubeconfigs and local state never go into git
+cluster/kubeconfig
+cluster/kubeconfig-test
+*.snap
+*.pem
+*.key
+.env
+.claude/
