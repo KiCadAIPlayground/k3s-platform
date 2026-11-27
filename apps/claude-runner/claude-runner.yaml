@@ -67,8 +67,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: orchestrator
-          # TODO(owner): bump to the digest of the build that contains RUNNER_EGRESS_PROXY support (claude-runner-image PR "Egress proxy env"); the pinned build (main 95fde25) does not set proxy env on runner pods, so runners could not reach anything.
-          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:e984614628d8a9392c7889b259641b57b43abb682e1afaf72694087f8632cef9
+          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:bc306b9916dd4e95f8267aa4191c9cc76666929e29a7a95952a8cfa177a9d72f # claude 2.1.326, main b6dd051 (RUNNER_EGRESS_PROXY)
           args:
             - self-hosted-runner
             - orchestrator
@@ -77,7 +76,7 @@ spec:
             - --expected-spawn-seconds=600
             - --shutdown-drain-sec=70
           env:
-            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:ab72f7742a453496af248338d58826143e6b4f73d6f4b3ebc78836fe92c1505e"} # claude 2.1.326, main 95fde25
+            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:be28c1208c465bcffd7d6fca0588a6d76d15576b98a5aacb9a1986bf8f10ea0d"} # claude 2.1.326, main b6dd051
             - {name: RUNNER_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
             - {name: RUNNER_EGRESS_PROXY, value: "http://egress-proxy.claude-runner.svc:3128"}
           resources:

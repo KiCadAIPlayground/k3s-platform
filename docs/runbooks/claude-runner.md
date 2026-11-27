@@ -18,7 +18,7 @@ Bundle `apps/claude-runner`, namespace `claude-runner`. Image repo: `KiCadAIPlay
 - **DNS tunnelling:** runner pods may query kube-dns, which recurses to the internet, so data can leak through DNS names despite the allow-list. Mitigation if it matters: a dedicated resolver (CoreDNS or dnsmasq) that only answers the allow-listed names, with the runner policy pointing at it instead of kube-dns.
 
 ## Rollout order for a new orchestrator digest
-Merge the image-repo PR, take the digest of the resulting main build from its CI summary, bump the orchestrator digest in `claude-runner.yaml` and remove its `TODO(owner)` comment, then merge the platform PR. Until then runner pods get no proxy env (the pinned build predates `RUNNER_EGRESS_PROXY`).
+Digests are pinned to claude-runner-image main b6dd051 (claude 2.1.326, with RUNNER_EGRESS_PROXY). To update: merge an image-repo PR, take both digests from its CI build log (`containerimage.digest` per image), bump them in `claude-runner.yaml`, then merge here.
 
 ## Owner steps (once)
 1. Team admin settings: allow self-hosted environments. Admin settings > Cloud environments: create the environment and its key (an Owner does this; the key lasts 365 days: calendar the rotation).
