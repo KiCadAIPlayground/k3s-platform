@@ -21,6 +21,21 @@ spec:
   data:
     - {secretKey: environment_secret, remoteRef: {key: cluster/claude-runner/env, property: environment_secret}}
 ---
+# Entra app "Claude Runner (k3s)" (app role mcp.access on MCP Gateway (k3s)): the spawn-runner hook mounts this into each
+# runner Job at /etc/claude/entra; the session's headersHelper turns it into a gateway token. OpenBao cluster/claude-runner/entra.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: claude-runner-entra, namespace: claude-runner}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: claude-runner-entra}
+  data:
+    - {secretKey: client_id, remoteRef: {key: cluster/claude-runner/entra, property: client_id}}
+    - {secretKey: client_secret, remoteRef: {key: cluster/claude-runner/entra, property: client_secret}}
+    - {secretKey: tenant_id, remoteRef: {key: cluster/claude-runner/entra, property: tenant_id}}
+    - {secretKey: scope, remoteRef: {key: cluster/claude-runner/entra, property: scope}}
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: claude-runner-orchestrator, namespace: claude-runner}
@@ -67,7 +82,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: orchestrator
-          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:bc306b9916dd4e95f8267aa4191c9cc76666929e29a7a95952a8cfa177a9d72f # claude 2.1.326, main b6dd051 (RUNNER_EGRESS_PROXY)
+          image: ghcr.io/kicadaiplayground/claude-runner-orchestrator@sha256:eac0cb912ef16a3868de1602dc5fe53ac58475315039ba94e071cdfcc0528598 # claude-runner-image a7645ab (k3s MCP gateway in sessions)n b6dd051 (RUNNER_EGRESS_PROXY)
           args:
             - self-hosted-runner
             - orchestrator
@@ -80,7 +95,7 @@ spec:
             - --shutdown-drain-sec
             - "70"
           env:
-            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:be28c1208c465bcffd7d6fca0588a6d76d15576b98a5aacb9a1986bf8f10ea0d"} # claude 2.1.326, main b6dd051
+            - {name: RUNNER_IMAGE, value: "ghcr.io/kicadaiplayground/claude-runner@sha256:260f302bc25df8cb6d6644ee59d9c5cb9005321997b34b9456b129419abb90a0"} # claude-runner-image a7645ab
             - {name: RUNNER_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
             - {name: RUNNER_EGRESS_PROXY, value: "http://egress-proxy.claude-runner.svc:3128"}
           resources:
