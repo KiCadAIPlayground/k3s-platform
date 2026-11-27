@@ -38,3 +38,16 @@ Each Cluster writes to its own prefix (`netbox/`, `wiki/`). The S3 credentials S
 - Memory: each Cluster requests 256Mi and is limited to 512Mi (single instance). Raise `shared_buffers` only with the limit.
 - Upgrade minor: bump the image tag and digest in `cnpg.yaml` (CNPG does a rolling restart). Major (18 to 19): new Cluster plus import, not in place.
 - Move to more nodes later: `instances: 2` plus anti-affinity; with one always-on node there is nothing to fail over to.
+
+## platform-db (shared, TimescaleDB + pgvector)
+
+Bundle `apps/platform-db`: one CNPG Cluster `platform-db` (namespace `platform-db`, PG 18.7 standard image, 20 Gi hcloud-retain),
+database `platform` (owner `platform`, credentials in Secret `platform-db-app`). Extensions are managed by the CNPG `Database`
+resource: `timescaledb` (2.32.0, Apache 2.0 edition, from the extension image `ghcr.io/cloudnative-pg/timescaledb-oss`,
+mounted via ImageVolume) and `vector` (pgvector, part of the standard image).
+
+- Not included: compression, continuous aggregates and other Timescale License (TSL) features.
+- Upgrading TimescaleDB: bump the extension image tag + digest in `platform-db.yaml` and the `version` in the `Database`
+  resource together (the image must contain that version).
+- Connect for a quick look: `kubectl -n platform-db exec -it platform-db-1 -- psql platform` then `\dx`.
+- Backups: same as the app clusters (off until the S3 bucket exists, see above).

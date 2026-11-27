@@ -302,7 +302,20 @@ categories:
             homepage_url: https://www.postgresql.org
             repo_url: https://github.com/postgres/postgres
             logo: postgresql.svg
-            description: "Relational database behind Wiki.js and NetBox."
+            description: "Relational database behind Wiki.js and NetBox, and the shared platform-db."
+            extra:
+              other_links:
+                - name: "Wiki: Architecture"
+                  url: "https://docs.gedicke.dev/platform/architecture"
+                - name: "Runbook: cnpg"
+                  url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/cnpg.md"
+                - name: "Architecture view: cluster"
+                  url: "https://architecture.gedicke.dev/#/view/cluster/"
+          - name: TimescaleDB
+            homepage_url: https://www.timescale.com
+            repo_url: https://github.com/timescale/timescaledb
+            logo: timescaledb.svg
+            description: "Time-series extension (Apache 2.0 edition: hypertables, time_bucket, retention) in the shared platform-db, mounted as a CNPG extension image."
             extra:
               other_links:
                 - name: "Wiki: Architecture"

@@ -26,6 +26,7 @@ spec:
     - apps/cert-manager
     - apps/cnpg
     - apps/cnpg-barman-plugin
+    - apps/platform-db
     # ingress: Ingress objects with class cloudflare-tunnel become routes + DNS records
     - apps/tunnel-controller
     # docs
