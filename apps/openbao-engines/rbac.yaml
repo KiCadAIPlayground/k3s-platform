@@ -1,0 +1,26 @@
+# OpenBao mints temporary ServiceAccounts + tokens and binds them to existing ClusterRoles (cluster-admin, view).
+# bind on clusterroles is effectively cluster-admin for OpenBao; acceptable: an OpenBao root token is already that.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: openbao-k8s-secrets-engine}
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [get, create, delete]
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    verbs: [create]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [rolebindings, clusterrolebindings]
+    verbs: [get, create, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    verbs: [bind]
+    resourceNames: [cluster-admin, view, edit]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: openbao-k8s-secrets-engine}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: openbao-k8s-secrets-engine}
+subjects:
+  - {kind: ServiceAccount, name: openbao, namespace: openbao}

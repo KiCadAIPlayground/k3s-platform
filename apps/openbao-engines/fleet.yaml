@@ -1,0 +1,3 @@
+# RBAC for OpenBao's Kubernetes secrets engine (mount kubernetes-creds/): OpenBao's own ServiceAccount creates
+# short-lived ServiceAccounts, tokens and bindings to existing ClusterRoles. Engine config: scripts/bao-engines.sh
+defaultNamespace: openbao
