@@ -23,4 +23,7 @@ groups:
   - name: Services
     categories:
       - Platform Services
+images:
+  # CNCF landscape favicon, served by our own nginx (copied in apps/landscape/Dockerfile), no hotlink to cncf.github.io
+  favicon: "https://landscape.gedicke.dev/favicon.png"
 # no screenshot_width: the screenshot step needs headless Chrome (not worth it for an internal site)

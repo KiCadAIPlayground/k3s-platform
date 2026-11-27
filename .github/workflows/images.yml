@@ -74,6 +74,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
+          # only the landscape build mounts it (BuildKit secret, not baked into any image): GitHub data for repo_url items
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           platforms: linux/amd64
           push: true
           provenance: false
