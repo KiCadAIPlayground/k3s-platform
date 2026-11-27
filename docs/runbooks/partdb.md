@@ -41,6 +41,7 @@ Secret `partdb-app-secret` is created by External Secrets from OpenBao, and `ext
 - The OAuth signing keys are in `uploads/oauth_{private,public}.key` on the PVC. If they're missing, generate them as `www-data`: `php bin/console partdb:oauth:generate-keys`.
 - Users need the permission "Use MCP tools" (API group). It's set on the groups admins and users.
 - Connect: `claude mcp add --transport http partdb https://partdb.gedicke.dev/mcp`, then `/mcp` → Authenticate. That goes Part-DB login → SSO → Entra → consent screen (choose the scope: read-only or edit).
+- Bootstrap after a fresh install: `scripts/partdb/bootstrap.sh` (users mcp-bot + kicad, MCP permission on groups admins/users, tokens into OpenBao).
 - Also behind the gateway (D-22 revised, owner 2026-11-24): target `partdb`, shared identity Part-DB user `mcp-bot` with an API token of scope `edit` (OpenBao `secret/cluster/mcp/partdb`, see [mcp-gateway](mcp-gateway.md)). Writes via the gateway show up as `mcp-bot`. Per-person access stays possible directly at `https://partdb.gedicke.dev/mcp` (above). Part-DB group permissions for `mcp-bot` still to be reviewed.
 
 ## Console commands
