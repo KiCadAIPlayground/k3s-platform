@@ -10,14 +10,17 @@ categories:
         items:
           - name: hetzner-k3s
             homepage_url: https://github.com/vitobotta/hetzner-k3s
+            repo_url: https://github.com/vitobotta/hetzner-k3s
             logo: hetzner-k3s.svg
             description: "Crystal CLI that provisions the k3s cluster on Hetzner Cloud (AlmaLinux 9, autoscaled burst pools)."
           - name: Rancher
             homepage_url: https://www.rancher.com
+            repo_url: https://github.com/rancher/rancher
             logo: rancher.svg
             description: "Cluster management UI and API; Fleet runs inside it."
           - name: OpenTofu
             homepage_url: https://opentofu.org
+            repo_url: https://github.com/opentofu/opentofu
             logo: opentofu.svg
             description: "Infrastructure as code; manages the Cloudflare Access apps (infra/cloudflare)."
           - name: AlmaLinux
@@ -36,20 +39,24 @@ categories:
             description: "Zero-trust login in front of web apps."
           - name: cert-manager
             homepage_url: https://cert-manager.io
+            repo_url: https://github.com/cert-manager/cert-manager
             logo: cert-manager.svg
             description: "Certificates for webhooks and operators in the cluster."
       - name: Key Management
         items:
           - name: OpenBao
             homepage_url: https://openbao.org
+            repo_url: https://github.com/openbao/openbao
             logo: openbao.svg
             description: "Secret store, KV v2. Source of every secret in the cluster."
           - name: External Secrets Operator
             homepage_url: https://external-secrets.io
+            repo_url: https://github.com/external-secrets/external-secrets
             logo: external-secrets-operator.svg
             description: "Syncs OpenBao paths into Kubernetes Secrets."
           - name: Bitwarden
             homepage_url: https://bitwarden.com
+            repo_url: https://github.com/bitwarden/clients
             logo: bitwarden.svg
             description: "Password manager, reachable through the bitwarden MCP target."
   - name: Runtime
@@ -58,30 +65,36 @@ categories:
         items:
           - name: Hetzner CSI
             homepage_url: https://github.com/hetznercloud/csi-driver
+            repo_url: https://github.com/hetznercloud/csi-driver
             logo: hetzner-csi.svg
             description: "Volumes on Hetzner Cloud, StorageClass hcloud-retain."
       - name: Container Runtime
         items:
           - name: containerd
             homepage_url: https://containerd.io
+            repo_url: https://github.com/containerd/containerd
             logo: containerd.svg
             description: "Container runtime inside k3s."
       - name: Cloud Native Network
         items:
           - name: Cloudflare Tunnel
             homepage_url: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+            repo_url: https://github.com/cloudflare/cloudflared
             logo: cloudflare-tunnel.svg
             description: "Ingress without open ports; routes and DNS come from Ingress objects."
           - name: Cloudflare tunnel ingress controller
             homepage_url: https://github.com/STRRL/cloudflare-tunnel-ingress-controller
+            repo_url: https://github.com/STRRL/cloudflare-tunnel-ingress-controller
             logo: cloudflare-tunnel-ingress-controller.svg
             description: "Creates tunnel routes and DNS records from Ingress objects (class cloudflare-tunnel)."
           - name: Tailscale
             homepage_url: https://tailscale.com
+            repo_url: https://github.com/tailscale/tailscale
             logo: tailscale.svg
             description: "Admin access to the nodes and the Kubernetes API."
           - name: Squid
             homepage_url: http://www.squid-cache.org
+            repo_url: https://github.com/squid-cache/squid
             logo: squid.svg
             description: "Egress allow-list proxy for Claude runner sessions."
   - name: Orchestration & Management
@@ -90,26 +103,31 @@ categories:
         items:
           - name: k3s
             homepage_url: https://k3s.io
+            repo_url: https://github.com/k3s-io/k3s
             logo: k3s.svg
             description: "Lightweight Kubernetes distribution (SUSE)."
           - name: Hetzner CCM
             homepage_url: https://github.com/hetznercloud/hcloud-cloud-controller-manager
+            repo_url: https://github.com/hetznercloud/hcloud-cloud-controller-manager
             logo: hetzner-ccm.svg
             description: "Cloud controller manager: node and network integration with Hetzner Cloud."
           - name: Cluster Autoscaler
             homepage_url: https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler
+            repo_url: https://github.com/kubernetes/autoscaler
             logo: cluster-autoscaler.svg
             description: "Scales the burst pools burst-ded and burst-shared between 0 and 1 node."
       - name: Coordination & Service Discovery
         items:
           - name: CoreDNS
             homepage_url: https://coredns.io
+            repo_url: https://github.com/coredns/coredns
             logo: coredns.svg
             description: "Cluster DNS."
       - name: API Gateway
         items:
           - name: agentgateway
             homepage_url: https://agentgateway.dev
+            repo_url: https://github.com/agentgateway/agentgateway
             logo: agentgateway.svg
             description: "MCP gateway: JWT validation, target filtering by role, credential injection."
   - name: App Definition and Development
@@ -118,20 +136,24 @@ categories:
         items:
           - name: CloudNativePG
             homepage_url: https://cloudnative-pg.io
+            repo_url: https://github.com/cloudnative-pg/cloudnative-pg
             logo: cloudnativepg.svg
             description: "Postgres operator: one cluster per app, pgvector, barman backups."
           - name: PostgreSQL
             homepage_url: https://www.postgresql.org
+            repo_url: https://github.com/postgres/postgres
             logo: postgresql.svg
             description: "Relational database behind Wiki.js and NetBox."
           - name: CloudNativePG barman plugin
             homepage_url: https://cloudnative-pg.io/plugin-barman-cloud/
+            repo_url: https://github.com/cloudnative-pg/plugin-barman-cloud
             logo: cnpg-barman-plugin.svg
             description: "Backups and WAL archive of the CNPG clusters to Hetzner Object Storage."
       - name: Continuous Integration & Delivery
         items:
           - name: Fleet
             homepage_url: https://fleet.rancher.io
+            repo_url: https://github.com/rancher/fleet
             logo: fleet.svg
             description: "GitOps: deploys apps/* from the k3s-platform repo."
           - name: GitHub
@@ -142,10 +164,12 @@ categories:
         items:
           - name: Helm
             homepage_url: https://helm.sh
+            repo_url: https://github.com/helm/helm
             logo: helm.svg
             description: "Package manager for Kubernetes."
           - name: Kustomize
             homepage_url: https://kustomize.io
+            repo_url: https://github.com/kubernetes-sigs/kustomize
             logo: kustomize.svg
             description: "Overlay manifests without templates."
   - name: Observability and Analysis
@@ -154,38 +178,46 @@ categories:
         items:
           - name: Prometheus
             homepage_url: https://prometheus.io
+            repo_url: https://github.com/prometheus/prometheus
             logo: prometheus.svg
             description: "Metrics."
           - name: Grafana
             homepage_url: https://grafana.com
+            repo_url: https://github.com/grafana/grafana
             logo: grafana.svg
             description: "Dashboards."
           - name: kube-prometheus-stack
             homepage_url: https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack
+            repo_url: https://github.com/prometheus-community/helm-charts
             logo: kube-prometheus-stack.svg
             description: "Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, exporters."
           - name: Alertmanager
             homepage_url: https://prometheus.io/docs/alerting/latest/alertmanager/
+            repo_url: https://github.com/prometheus/alertmanager
             logo: alertmanager.svg
             description: "Alert routing and silences."
           - name: metrics-server
             homepage_url: https://github.com/kubernetes-sigs/metrics-server
+            repo_url: https://github.com/kubernetes-sigs/metrics-server
             logo: metrics-server.svg
             description: "Resource metrics for kubectl top and the autoscaler."
       - name: Logging
         items:
           - name: Loki
             homepage_url: https://grafana.com/oss/loki/
+            repo_url: https://github.com/grafana/loki
             logo: loki.svg
             description: "Log storage."
           - name: Alloy
             homepage_url: https://grafana.com/oss/alloy-opentelemetry-collector/
+            repo_url: https://github.com/grafana/alloy
             logo: alloy.svg
             description: "Collector for logs and metrics."
       - name: Cluster Operations
         items:
           - name: Reloader
             homepage_url: https://github.com/stakater/Reloader
+            repo_url: https://github.com/stakater/Reloader
             logo: reloader.svg
             description: "Restarts workloads when a Secret or ConfigMap changes."
   - name: Platform Services
@@ -194,58 +226,71 @@ categories:
         items:
           - name: Wiki.js
             homepage_url: https://js.wiki
+            repo_url: https://github.com/requarks/wiki
             logo: wiki-js.svg
             description: "Editing UI with Entra login, git sync and a built-in MCP server."
           - name: MkDocs
             homepage_url: https://www.mkdocs.org
+            repo_url: https://github.com/squidfunk/mkdocs-material
             logo: mkdocs.svg
             description: "Static site from the same wiki repo (Material theme)."
           - name: D2
             homepage_url: https://d2lang.com
+            repo_url: https://github.com/terrastruct/d2
             logo: d2.svg
             description: "Diagrams as code; cluster diagram rendered by a CronJob."
           - name: LikeC4
             homepage_url: https://likec4.dev
+            repo_url: https://github.com/likec4/likec4
             logo: likec4.svg
             description: "Architecture as code (C4 model) with an MCP server."
           - name: landscape2
             homepage_url: https://github.com/cncf/landscape2
+            repo_url: https://github.com/cncf/landscape2
             logo: landscape2.svg
             description: "Builds this landscape from landscape.yml."
           - name: Zensical
             homepage_url: https://zensical.org
+            repo_url: https://github.com/zensical/zensical
             logo: zensical.svg
             description: "Second static build of the wiki repo (zensical.gedicke.dev), successor of MkDocs Material."
           - name: Kroki
             homepage_url: https://kroki.io
+            repo_url: https://github.com/yuzutech/kroki
             logo: kroki.svg
             description: "Renders D2 and other diagram languages over HTTP."
       - name: Inventory & Notes
         items:
           - name: NetBox
             homepage_url: https://netboxlabs.com/oss/netbox/
+            repo_url: https://github.com/netbox-community/netbox
             logo: netbox.svg
             description: "Network and infrastructure source of truth."
           - name: Part-DB
             homepage_url: https://github.com/Part-DB/Part-DB-server
+            repo_url: https://github.com/Part-DB/Part-DB-server
             logo: part-db.svg
             description: "Electronic parts inventory with an MCP endpoint."
           - name: Logseq
             homepage_url: https://logseq.com
+            repo_url: https://github.com/logseq/logseq
             logo: logseq.svg
             description: "Personal notes, owner only."
           - name: Homarr
             homepage_url: https://homarr.dev
+            repo_url: https://github.com/homarr-labs/homarr
             logo: homarr.svg
             description: "Dashboard with Entra OIDC and Kubernetes integration."
           - name: Dashy
             homepage_url: https://dashy.to
+            repo_url: https://github.com/lissy93/dashy
             logo: dashy.svg
             description: "Older dashboard (home.gedicke.dev), still deployed."
       - name: AI and Cloud Services
         items:
           - name: Claude Code
             homepage_url: https://code.claude.com
+            repo_url: https://github.com/anthropics/claude-code
             logo: claude-code.svg
             description: "Coding agent; local and self-hosted runner sessions."
           - name: Hetzner Cloud
@@ -261,6 +306,7 @@ categories:
         items:
           - name: code-server
             homepage_url: https://coder.com/docs/code-server
+            repo_url: https://github.com/coder/code-server
             logo: code-server.svg
             description: "VS Code in the browser (code.gedicke.dev)."
           - name: KiCad
