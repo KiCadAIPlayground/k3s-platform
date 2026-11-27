@@ -1,3 +1,6 @@
 resources:
   - secrets.yaml
   - bootstrap.yaml
+patches:
+  - path: rbac-no-secrets.yaml
+    target: {kind: ClusterRole, name: homarr-cluster-role}
