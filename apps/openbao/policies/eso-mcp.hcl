@@ -15,3 +15,10 @@ path "secret/data/cluster/mcp/kicad" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/kicad" { capabilities = ["read", "list"] }
 path "secret/data/cluster/mcp/krt" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/krt" { capabilities = ["read", "list"] }
+# logseq (gateway bearer to mcp-logseq), cloudflare (hosted MCP token), bitwarden (dedicated account for apps/bitwarden-mcp)
+path "secret/data/cluster/logseq/app" { capabilities = ["read"] }
+path "secret/metadata/cluster/logseq/app" { capabilities = ["read", "list"] }
+path "secret/data/cluster/mcp/cloudflare" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/cloudflare" { capabilities = ["read", "list"] }
+path "secret/data/cluster/mcp/bitwarden" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/bitwarden" { capabilities = ["read", "list"] }
