@@ -7,6 +7,9 @@ path "sys/policies/acl"          { capabilities = ["list"] }
 path "sys/policies/acl/*"        { capabilities = ["read", "list"] }
 path "sys/auth"                  { capabilities = ["read"] }
 # High-value paths: explicit deny wins over the grants above.
+# old tunnel credentials (come back with the snapshot restore) and the new controller token
+path "secret/data/cluster/cloudflared/*"    { capabilities = ["deny"] }
+path "secret/metadata/cluster/cloudflared/*" { capabilities = ["deny"] }
 path "secret/data/cluster/cloudflare/*"     { capabilities = ["deny"] }
 path "secret/metadata/cluster/cloudflare/*" { capabilities = ["deny"] }
 path "secret/data/cluster/fleet/*"           { capabilities = ["deny"] }

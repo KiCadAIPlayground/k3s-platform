@@ -1,0 +1,2 @@
+# Ingresses (namespace/name) whose hostname has been cut over and may therefore omit disable-dns-management.
+# Empty until the first cutover PR; verify.sh fails for any other Ingress without the annotation.

@@ -5,7 +5,7 @@ Order matters: secrets before apps, OpenBao data before ESO, the tunnel before h
 Prerequisites on the Mac: `hetzner-k3s` (>= 2.18), `kubectl`, `helm`, `bao`, `tailscale` running, an SSH key at the paths in the config, this repo checked out. Env: `HCLOUD_TOKEN`, `TAILSCALE_AUTH_KEY` (from files, see [fleet](runbooks/fleet.md) and [tokens](runbooks/tokens.md)).
 
 ## 0. Test cluster first (`k3s-test`) **OWNER: OK for the cost, about EUR 0.05-0.10/hour**
-Same steps as below with `cluster/test_config.yaml`, a throwaway hostname and an ephemeral Tailscale key; delete the same day.
+Same steps as below with `cluster/test_config.yaml`, a throwaway hostname and a reusable, pre-approved Tailscale key (revoke afterwards); delete the same day.
 ```sh
 cd cluster
 HCLOUD_TOKEN=... TAILSCALE_AUTH_KEY=... hetzner-k3s create --config test_config.yaml
@@ -101,3 +101,30 @@ Then, in the order Fleet brings them up (watch `kubectl -n fleet-local get bundl
 
 ## 8. Done when
 All Fleet bundles Ready; `kubectl get externalsecrets -A` all `SecretSynced`; `kubectl top nodes` works; every hostname answers with SSO on the new cluster; a burst test pod starts a node and it returns to 0; CNPG backups `completed`; old cluster retired (separate, irreversible, owner-approved).
+
+## Memory budget (CPX42, 16 GB; requests / limits in Mi, summed from the rendered manifests)
+
+| Bundle | Request | Limit |
+|---|---|---|
+| agentgateway | 128 | 256 |
+| alloy | 128 | 320 |
+| cert-manager | 144 | 416 |
+| cnpg | 128 | 256 |
+| cnpg-barman-plugin | 32 | 128 |
+| dashy | 128 | 256 |
+| external-secrets | 128 | 448 |
+| logseq | 1184 | 3712 |
+| loki | 384 | 512 |
+| mcp-rancher | 64 | 256 |
+| monitoring | 1264 | 2880 |
+| netbox | 1088 | 2304 |
+| openbao | 128 | 512 |
+| partdb | 0 | 0 |
+| reloader | 64 | 256 |
+| tunnel-controller | 64 | 128 |
+| wikijs | 640 | 1536 |
+| mcp-gateway proxy (AgentgatewayParameters) | 64 | 256 |
+| tunnel connector pods (runtime Deployment) | 48 | 128 |
+| **Total bundles** | **about 5800 (5.7 GiB)** | **about 14600 (14.3 GiB)** |
+
+Not counted: Rancher, Fleet agent and kube-system (about 2 GiB real, Rancher has no limits set). Requests fit the node; limits overcommit once Rancher is added, which is normal. Expected real use: about 6-8 GiB.

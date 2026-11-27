@@ -11,3 +11,5 @@ helm:
 # Post-render patches for what the chart can't do (extra config file mount)
 kustomize:
   dir: overlay
+dependsOn:
+  - name: k3s-platform-apps-external-secrets

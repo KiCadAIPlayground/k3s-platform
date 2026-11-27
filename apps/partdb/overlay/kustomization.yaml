@@ -1,5 +1,6 @@
 # Applied by Fleet on top of the rendered Helm chart (see fleet.yaml kustomize.dir).
 resources:
   - saml-config.yaml
+  - secrets.yaml
 patches:
   - path: statefulset-saml.yaml

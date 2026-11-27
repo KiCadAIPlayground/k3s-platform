@@ -10,6 +10,9 @@ roles=(
   "eso-fleet fleet-local eso eso-fleet 1h"
   "eso-docs docs eso eso-docs 1h"
   "eso-mcp mcp eso eso-mcp 1h"
+  "eso-netbox netbox eso eso-netbox 1h"
+  "eso-logseq logseq eso eso-logseq 1h"
+  "eso-monitoring monitoring eso eso-monitoring 1h"
   "token-rotator token-rotation token-rotator token-rotator 15m"
 )
 for r in "${roles[@]}"; do

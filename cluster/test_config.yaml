@@ -1,6 +1,6 @@
 ---
 # Throwaway test cluster: same shape as cluster_config.yaml, but cheap and deletable. Create, check, delete the same day.
-# HCLOUD_TOKEN and TAILSCALE_AUTH_KEY (use an ephemeral key) come from the environment. Checklist: docs/bootstrap.md "Test cluster".
+# HCLOUD_TOKEN and TAILSCALE_AUTH_KEY (use a reusable, pre-approved key, as hetzner-k3s requires; autoscaled nodes join later; revoke it after the test) come from the environment. Checklist: docs/bootstrap.md "Test cluster".
 cluster_name: k3s-test
 kubeconfig_path: "./kubeconfig-test" # gitignored
 k3s_version: v1.36.6+k3s1 # same as production, otherwise the test says nothing

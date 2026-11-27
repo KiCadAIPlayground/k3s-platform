@@ -98,7 +98,7 @@ bao write auth/oidc/config oidc_client_secret=<NEW_SECRET>
 - ESO 2.15.0: Fleet bundle `apps/external-secrets` (ns `external-secrets`).
 - Bundle `apps/external-secrets-config` (dependsOn ESO):
   - ClusterSecretStore `openbao` (vault provider, `http://openbao.openbao.svc:8200`, path `secret`, v2, kubernetes auth role `eso`).
-  - ExternalSecrets: `partdb/partdb-app-secret`, `fleet-local/fleet-k3s-platform-deploykey` (template type `kubernetes.io/ssh-auth`); the apps carry their own ExternalSecrets in their bundles.
+  - ExternalSecrets in the config bundle: `fleet-local/fleet-k3s-platform-deploykey` (template type `kubernetes.io/ssh-auth`); the apps carry their own ExternalSecrets in their bundles.
 - `refreshInterval` 1h.
 - On a fresh cluster the deploy-key Secret is created by hand first (bootstrap); the ExternalSecret then takes it over once OpenBao is restored.
 
@@ -123,7 +123,7 @@ All scripts here need `BAO_ADDR` (port-forward) and an owner login with `admin`.
 
 ## claude-operator login (Claude Code)
 
-Own OIDC role, never the owner's `admin` token: TTL 8h, max 24h, policy `claude-operator`: create/update/patch on `secret/data/cluster/*` but **no read** of values, metadata read/list only (no update: it allows version pruning), explicit deny on `cluster/cloudflare/*`, `cluster/fleet/*`, `cluster/github-app`, `cluster/openbao/*`, read of policies, no delete, nothing on seal or auth.
+Own OIDC role, never the owner's `admin` token: TTL 8h, max 24h, policy `claude-operator`: create/update/patch on `secret/data/cluster/*` but **no read** of values, metadata read/list only (no update: it allows version pruning), explicit deny on `cluster/cloudflared/*` and `cluster/cloudflare/*`, `cluster/fleet/*`, `cluster/github-app`, `cluster/openbao/*`, read of policies, no delete, nothing on seal or auth.
 
 ```sh
 scripts/bao-oidc-claude-operator.sh [--apply]   # owner, once: clones role k3s-admins (redirects, scopes, claims, same Entra group; GROUP_ID= overrides) as claude-operator

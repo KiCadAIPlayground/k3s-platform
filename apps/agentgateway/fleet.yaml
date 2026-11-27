@@ -4,5 +4,9 @@ helm:
   releaseName: agentgateway
   chart: oci://cr.agentgateway.dev/charts/agentgateway
   version: v1.7.0
+  values:
+    resources: # controller; the chart default has a request but no limit
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {memory: 256Mi}
 dependsOn:
   - name: k3s-platform-apps-agentgateway-crds

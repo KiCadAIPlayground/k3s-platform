@@ -4,6 +4,10 @@ serviceMonitor: {enabled: true}
 controller:
   type: daemonset
   tolerations: [{operator: Exists}] # also run on burst nodes (taint workload=burst:NoSchedule) to ship their logs
+configReloader:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 64Mi}
 alloy:
   resources:
     requests: {cpu: 50m, memory: 96Mi}

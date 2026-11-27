@@ -49,7 +49,7 @@ k3s runs controller-manager, scheduler, kube-proxy and etcd inside the one k3s p
 
 ## 3. Memory budget (node: CPX42, 16 GB)
 
-Figures are requests/limits from the values files. The whole-cluster budget (all bundles, CNPG, tunnel controller) is in the PR description of the scaffold; this table is the monitoring part only.
+Figures are requests/limits from the values files. The whole-cluster budget is at the end of [bootstrap](../bootstrap.md); this table is the monitoring part only.
 
 | Component | Request | Limit |
 |---|---|---|
@@ -60,9 +60,9 @@ Figures are requests/limits from the values files. The whole-cluster budget (all
 | kube-state-metrics | 32 Mi | 128 Mi |
 | node-exporter (per node) | 16 Mi | 64 Mi |
 | Loki (SingleBinary) | 384 Mi | 512 Mi |
-| Alloy (per node) | 96 Mi | 256 Mi |
+| Alloy (per node, incl. config-reloader 32/64) | 128 Mi | 320 Mi |
 | grafana-mcp | 32 Mi | 192 Mi |
-| **Total (one node)** | **about 1.7 GiB (1728 Mi)** | **about 3.5 GiB (3584 Mi)** |
+| **Total (one node)** | **about 1.75 GiB (1760 Mi)** | **about 3.6 GiB (3648 Mi)** |
 
 Limits are caps, not use: expect roughly 2.0-2.5 GiB real RSS at this scale. If memory gets tight, first measures: scrape interval to 120 s, drop Grafana's datasources sidecar, Loki limit down further, Alloy only for chosen namespaces. Storage: 20 Gi (Prometheus) + 10 Gi (Loki) + 10 Gi (Grafana) on `hcloud-retain` = 3 Hetzner volumes, about EUR 1.50/month (10 Gi minimum each). Optional Thanos (section 5) would add roughly 0.6-1.2 GiB.
 
