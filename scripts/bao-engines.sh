@@ -23,6 +23,6 @@ grep -qx 'ssh-client-signer/' <<<"$mounts" || run bao secrets enable -path=ssh-c
 if [ $apply = 1 ] && ! bao read ssh-client-signer/config/ca >/dev/null 2>&1; then
   bao write ssh-client-signer/config/ca generate_signing_key=true key_type=ed25519 >/dev/null
 elif [ $apply = 0 ]; then echo "  [dry-run] generate SSH CA (only if none exists)"; fi
-run bao write ssh-client-signer/roles/root key_type=ca allow_user_certificates=true allowed_users=root default_user=root \
-  ttl=4h max_ttl=24h default_extensions=permit-pty=
+ssh_role='{"key_type":"ca","allow_user_certificates":true,"allowed_users":"root","default_user":"root","ttl":"4h","max_ttl":"24h","allowed_extensions":"permit-pty","default_extensions":{"permit-pty":""}}'
+if [ $apply = 1 ]; then printf '%s' "$ssh_role" | bao write ssh-client-signer/roles/root -; else echo "  [dry-run] bao write ssh-client-signer/roles/root $ssh_role"; fi
 [ $apply = 1 ] && echo "SSH CA public key (put into sshd TrustedUserCAKeys): $(bao read -field=public_key ssh-client-signer/config/ca)"
