@@ -1,0 +1,44 @@
+# Homarr bootstrap, so a fresh install needs no click-through wizard and no local account:
+# - groups homarr.admin (admin permission) and homarr.user = the Entra app role values (AUTH_OIDC_GROUPS_ATTRIBUTE: roles),
+#   so Entra users land in the right group on login
+# - onboarding marked finished
+# Idempotent SQL against the SQLite DB on the Homarr PVC (RWO, single node, so it can share the volume with the pod).
+# Retries until Homarr has created its tables (first start). Re-runs when Fleet changes the Job (bump the name).
+apiVersion: batch/v1
+kind: Job
+metadata: {name: homarr-bootstrap-1, namespace: homarr}
+spec:
+  backoffLimit: 20
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: {seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: bootstrap
+          image: ghcr.io/homarr-labs/homarr:v2.14.0@sha256:742940b00ed13e8649ddfd81532ad8f4140ad413ed0591f464ff6e4f7ff3c276 # same image: has node + better-sqlite3
+          command: [node, -e]
+          args:
+            - |
+              const D = require("better-sqlite3");
+              const db = new D(process.env.DB_URL);
+              db.pragma("busy_timeout = 10000");
+              const tables = db.prepare("select name from sqlite_master where type='table' and name in ('group','groupPermission','onboarding')").all();
+              if (tables.length < 3) { console.error("Homarr tables not there yet, retrying"); process.exit(1); }
+              db.transaction(() => {
+                const pos = db.prepare("select coalesce(max(position), 0) + 1 as p from `group`").get().p;
+                const add = db.prepare("insert into `group` (id, name, position) values (?, ?, ?) on conflict(name) do nothing");
+                add.run("k3s-homarr-admin", "homarr.admin", pos);
+                add.run("k3s-homarr-user", "homarr.user", pos + 1);
+                db.prepare("insert into groupPermission (group_id, permission) select id, 'admin' from `group` g where name = 'homarr.admin' and not exists (select 1 from groupPermission p where p.group_id = g.id and p.permission = 'admin')").run();
+                db.prepare("update onboarding set previous_step = step, step = 'finish' where step <> 'finish'").run();
+              })();
+              console.log(JSON.stringify({groups: db.prepare("select name from `group`").all(), onboarding: db.prepare("select step from onboarding").all()}));
+          env:
+            - {name: DB_URL, value: /appdata/db.sqlite}
+          securityContext: {allowPrivilegeEscalation: false}
+          volumeMounts:
+            - {name: data, mountPath: /appdata}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: homarr-database}
