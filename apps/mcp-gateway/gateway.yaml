@@ -116,7 +116,9 @@ spec:
       # kicad and pcbtools targets are removed on purpose: KiCad is deferred on the new cluster.
       # When it returns, restore them from the k3s-cluster archive (apps/mcp-gateway/gateway.yaml) together with
       # their ExternalSecrets (secrets.yaml), the eso-mcp policy lines and the token-rotation paths.
-      # Wiki.js 3 built-in MCP (/_mcp), as Wiki.js user mcp-bot (group "AI agents": use:mcp, read + edit pages)
+      # Wiki.js 3 built-in MCP (/_mcp), READ-ONLY bot token from scripts/wiki-bootstrap.sh (OpenBao secret/cluster/mcp/wiki).
+      # Write access is per scope: scripts/wiki-scope.sh prints a `wiki-<scope>` target (condition mcp.wiki.write) and its
+      # ExternalSecret; add them here and in secrets.yaml via PR (docs/runbooks/docs-platform.md).
       - name: wiki
         condition: '"mcp.wiki" in jwt.roles || "mcp.access" in jwt.roles || "mcp.admin" in jwt.roles'
         static:
@@ -127,8 +129,16 @@ spec:
           policies:
             auth:
               secretRef:
-                name: wikijs-mcp-token
+                name: wiki-mcp-token
                 key: token
+      # LikeC4 architecture model MCP (apps/likec4, no upstream auth: its NetworkPolicy admits only namespace mcp).
+      - name: likec4
+        condition: '"mcp.likec4" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: likec4-mcp.likec4.svc.cluster.local
+          port: 33335
+          path: /mcp
+          protocol: StreamableHTTP
       # Grafana MCP (apps/monitoring/overlay/grafana-mcp.yaml): metrics (Prometheus) and logs (Loki), read only.
       # Deliberately NOT part of mcp.access: logs can contain sensitive data. Only mcp.grafana and mcp.admin.
       - name: grafana

@@ -6,7 +6,7 @@
 | Target | What | Upstream identity / token (OpenBao) |
 |---|---|---|
 | `mslearn` | Microsoft Learn, remote (`learn.microsoft.com/api/mcp`) | none |
-| `wiki` | Wiki.js MCP (`/_mcp`, 19 tools), see the Wiki.js page in the wiki | Wiki.js user `mcp-bot`, `secret/cluster/mcp/wikijs` |
+| `wiki` | Wiki.js MCP (`/_mcp`, 19 tools), see the Wiki.js page in the wiki | read-only Wiki.js bot from `scripts/wiki-bootstrap.sh`, `secret/cluster/mcp/wiki`; scoped write targets `wiki-<scope>` come from `scripts/wiki-scope.sh` |
 | `partdb` | Part-DB built-in MCP, in-cluster (`partdb.partdb.svc`), see [partdb](partdb.md) | Part-DB user `mcp-bot`, token scope `edit`, `secret/cluster/mcp/partdb` |
 | `github` | `api.githubcopilot.com/mcp/` | owner's fine-grained token for org `KiCadAIPlayground` (acts as `gedicke-dev`), `secret/cluster/mcp/github` |
 | `grafana` | Grafana MCP (`apps/monitoring/overlay/grafana-mcp.yaml`), metrics and logs read-only, only `mcp.grafana` and `mcp.admin` (not `mcp.access`: logs can be sensitive) | Grafana service account token, see [monitoring](monitoring.md) |
