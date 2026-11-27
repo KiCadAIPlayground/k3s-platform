@@ -187,6 +187,43 @@ spec:
               location:
                 header:
                   name: R_token
+      # Logseq desktop in the cluster (apps/logseq, mcp-logseq sidecar). Personal notes: owner roles only, no mcp.access.
+      - name: logseq
+        condition: '"mcp.logseq" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: logseq-mcp.logseq.svc.cluster.local
+          port: 3336
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: logseq-mcp-token
+                key: token
+      # Cloudflare's hosted MCP (Code Mode over the whole API), scoped API token from OpenBao secret/cluster/mcp/cloudflare.
+      - name: cloudflare
+        condition: '"mcp.cloudflare" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: mcp.cloudflare.com
+          port: 443
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            tls:
+              sni: mcp.cloudflare.com
+            auth:
+              secretRef:
+                name: cloudflare-mcp-token
+                key: token
+      # Bitwarden MCP (apps/bitwarden-mcp): dedicated Bitwarden account, NOT the owner's personal vault. Owner roles only.
+      # No bearer of its own: the NetworkPolicy there admits only the gateway pod.
+      - name: bitwarden
+        condition: '"mcp.bitwarden" in jwt.roles || "mcp.admin" in jwt.roles'
+        static:
+          host: bitwarden-mcp.mcp.svc.cluster.local
+          port: 8000
+          path: /mcp
+          protocol: StreamableHTTP
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

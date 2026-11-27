@@ -153,12 +153,12 @@ metadata:
   name: logseq-web
   namespace: logseq
   annotations:
-    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    # no DNS until the Cloudflare Access app exists (OpenTofu, infra/cloudflare): owner only
     cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
-    - host: logseq.gedicke.dev
+    - host: notes.gedicke.dev
       http:
         paths:
           - {path: /, pathType: Prefix, backend: {service: {name: logseq-web, port: {name: http}}}}
@@ -169,12 +169,12 @@ metadata:
   name: logseq-desktop
   namespace: logseq
   annotations:
-    # CUTOVER: while this annotation is set the route exists on the new tunnel but the DNS record stays on the old cluster. Delete the line (PR) to move the hostname, see docs/runbooks/dns.md
+    # no DNS until the Cloudflare Access app exists (OpenTofu, infra/cloudflare): owner only
     cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
-    - host: notes.gedicke.dev
+    - host: logseq.gedicke.dev
       http:
         paths:
           - {path: /, pathType: Prefix, backend: {service: {name: logseq-desktop, port: {name: http}}}}
