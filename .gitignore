@@ -6,3 +6,6 @@ cluster/kubeconfig-test
 *.key
 .env
 .claude/
+
+# hetzner-k3s create/delete logs
+cluster/*.log
