@@ -24,7 +24,7 @@ metadata:
   annotations:
     secret.reloader.stakater.com/reload: bitwarden-mcp
 spec:
-  replicas: 0 # 1 once OpenBao cluster/mcp/bitwarden holds real values (REPLACE_ME until then)
+  replicas: 1 # 0 to switch the MCP off
   selector:
     matchLabels: {app: bitwarden-mcp}
   template:
