@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform-db
+---
+# Services: platform-db-rw (read-write), platform-db-ro. CNPG generates the owner credentials into Secret platform-db-app
+# (username, password, uri), nothing in OpenBao. Image: CNPG "standard" PG 18.7 (ships pgvector), same digest as wiki-db/netbox-db.
+# TimescaleDB comes as a CNPG extension image (ImageVolume, needs PG 18 + Kubernetes >= 1.33): only the Apache 2.0 edition,
+# i.e. hypertables, time_bucket, retention; compression and continuous aggregates (Timescale License) are NOT included.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: platform-db
+  namespace: platform-db
+spec:
+  instances: 1 # single always-on node; raise to 2+ with a second node
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:1abcfd1cac6d53cda5185706819aab36d66a4ed88e99fc2ae44ab0826aa99f00
+  bootstrap:
+    initdb:
+      database: platform
+      owner: platform
+  storage:
+    storageClass: hcloud-retain
+    size: 20Gi
+  postgresql:
+    shared_preload_libraries: [timescaledb]
+    parameters:
+      max_connections: "100"
+      timescaledb.telemetry_level: "off"
+      max_locks_per_transaction: "128" # TimescaleDB chunks take locks; CNPG README value
+    extensions:
+      - name: timescaledb-oss
+        image:
+          reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-18-trixie@sha256:724fdbe39a7cd4a18862ccc316ecc442c079ac4e6daff8a32556948f15904c49
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 1Gi}
+---
+# Enables the extensions in database `platform` (CREATE EXTENSION, managed by CNPG).
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: platform-db-platform
+  namespace: platform-db
+spec:
+  name: platform
+  owner: platform
+  cluster:
+    name: platform-db
+  extensions:
+    - name: timescaledb
+      version: "2.32.0"
+    - name: vector
