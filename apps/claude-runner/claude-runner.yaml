@@ -1,14 +1,22 @@
 # OpenBao secret/cluster/claude-runner/env: environment_secret (the self-hosted environment key from Team admin > Cloud environments).
 apiVersion: v1
 kind: Namespace
-metadata: {name: claude-runner}
+metadata:
+  name: claude-runner
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata: {name: claude-runner-env, namespace: claude-runner}
 spec:
   refreshInterval: 1h
-  secretStoreRef: {kind: ClusterSecretStore, name: openbao} # per-namespace SecretStore (scripts/bao/secretstores) replaces this in the switch-over PR
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao} # no per-namespace SecretStore is deployed anywhere yet: policy/role eso-claude-runner stay UNUSED until the switch-over (docs/runbooks/openbao.md)
   target: {name: claude-runner-env}
   data:
     - {secretKey: environment_secret, remoteRef: {key: cluster/claude-runner/env, property: environment_secret}}
@@ -17,7 +25,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata: {name: claude-runner-orchestrator, namespace: claude-runner}
 ---
-# Exactly what hooks/spawn-runner calls: POST secret, PATCH (ownerReference) and DELETE secret, POST job. Namespace-scoped, nothing cluster-wide.
+# Exactly what hooks/spawn-runner calls (no resourceNames: the Secrets are created per order with unknown names, so the hook can also delete any Secret here, accepted, see runbook): POST secret, PATCH (ownerReference) and DELETE secret, POST job. Namespace-scoped, nothing cluster-wide.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata: {name: claude-runner-spawn, namespace: claude-runner}
@@ -175,6 +183,27 @@ spec:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
           podSelector: {matchLabels: {k8s-app: kube-dns}}
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, 127.0.0.0/8]
+      ports: [{port: 443, protocol: TCP}]
+---
+# Orchestrator: DNS, the API server (k3s: node private IP, 6443; Service 10.43.0.1:443 is DNATed to it before policy applies) and HTTPS
+# to the internet (api.anthropic.com; direct, not via the proxy). Never the other private ranges.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: orchestrator-egress, namespace: claude-runner}
+spec:
+  podSelector: {matchLabels: {app: claude-runner-orchestrator}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to: [{ipBlock: {cidr: 10.0.0.0/8}}]
+      ports: [{port: 6443, protocol: TCP}]
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

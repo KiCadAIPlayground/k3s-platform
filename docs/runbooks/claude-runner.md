@@ -10,6 +10,16 @@ Bundle `apps/claude-runner`, namespace `claude-runner`. Image repo: `KiCadAIPlay
 - Egress: runner pods are default-deny in and out. Only kube-dns and `egress-proxy:3128` are reachable (`HTTPS_PROXY`/`HTTP_PROXY` set by the hook from the orchestrator's `RUNNER_EGRESS_PROXY`). The squid proxy (`ubuntu/squid`, pinned by digest, no cache, no TLS interception) only tunnels CONNECT to port 443 for: api.anthropic.com, github.com, api.github.com, codeload.github.com, objects.githubusercontent.com, ghcr.io, pkg-containers.githubusercontent.com, pypi.org, files.pythonhosted.org, registry.npmjs.org. Its own egress policy allows DNS and 443 to the internet except RFC1918, 169.254.0.0/16 (cloud metadata), 100.64.0.0/10 (Tailscale) and loopback, so neither the API server nor 169.254.169.254 is reachable from a session. `statsig.anthropic.com` is not needed (the docs list it as not required). To allow another host, edit `squid.conf` (PR).
 - Git goes through Anthropic (`--use-anthropic-git-proxy`), so the pod holds no git credential.
 
+- Namespace enforces Pod Security `restricted` (warn/audit too). Orchestrator egress is limited by `orchestrator-egress` (DNS, API server on 6443 in 10/8, 443 to the public internet).
+- OpenBao: policy/role `eso-claude-runner` exist, but the ExternalSecret still uses the shared ClusterSecretStore `openbao`, because no per-namespace SecretStore is deployed anywhere yet. **`eso-claude-runner` is unused until the switch-over** ([openbao](openbao.md)); the prepared SecretStore is in `scripts/bao/secretstores/secretstores.yaml`.
+
+## Accepted risks
+- **Secrets RBAC without `resourceNames`:** work-order Secrets get unpredictable names, so the orchestrator may patch/delete any Secret in this namespace. The namespace holds only the environment key Secret and work orders; a compromised orchestrator could delete them (denial of service) but cannot read them (no `get`/`list`).
+- **DNS tunnelling:** runner pods may query kube-dns, which recurses to the internet, so data can leak through DNS names despite the allow-list. Mitigation if it matters: a dedicated resolver (CoreDNS or dnsmasq) that only answers the allow-listed names, with the runner policy pointing at it instead of kube-dns.
+
+## Rollout order for a new orchestrator digest
+Merge the image-repo PR, take the digest of the resulting main build from its CI summary, bump the orchestrator digest in `claude-runner.yaml` and remove its `TODO(owner)` comment, then merge the platform PR. Until then runner pods get no proxy env (the pinned build predates `RUNNER_EGRESS_PROXY`).
+
 ## Owner steps (once)
 1. Team admin settings: allow self-hosted environments. Admin settings > Cloud environments: create the environment and its key (an Owner does this; the key lasts 365 days: calendar the rotation).
 2. Store the key without showing it, from a mode-600 file, via stdin (never paste it into chat or a command line):
