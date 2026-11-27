@@ -10,9 +10,7 @@ server:
   ingress:
     enabled: true
     ingressClassName: cloudflare-tunnel
-    annotations:
-      # CUTOVER: see docs/runbooks/dns.md; new hostname, nothing to move, delete the line once Access is set up
-      cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+    annotations: {}
     activeService: true
     pathType: Prefix
     hosts:
