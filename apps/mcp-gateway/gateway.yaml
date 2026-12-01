@@ -187,7 +187,10 @@ spec:
               location:
                 header:
                   name: R_token
-                  prefix: "" # the header default is "Bearer <token>"; rancher-mcp wants the bare API key
+                  # the header default is "Bearer <token>", but rancher-mcp wants the bare API key; the CRD needs >= 1 char,
+                  # and Go's HTTP server trims the leading space. shortcut: relies on that trim; if it breaks, strip
+                  # "Bearer " in our rancher-ai-mcp fork (internal/middleware/oauth.go) instead
+                  prefix: " "
       # Logseq desktop in the cluster (apps/logseq, mcp-logseq sidecar). Personal notes: owner roles only, no mcp.access.
       - name: logseq
         condition: '"mcp.logseq" in jwt.roles || "mcp.admin" in jwt.roles'
