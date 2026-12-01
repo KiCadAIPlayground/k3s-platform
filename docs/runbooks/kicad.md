@@ -21,3 +21,11 @@ Bump the image tags (and digests) in `apps/kicad/kicad.yaml` and `krt-mcp.yaml`;
 - Desktop does not start, or files give `Permission denied` after a Job ran: check the SELinux level above in every pod spec that mounts the PVC.
 - No pod for a long time: a burst node must be created (about 1 to 2 minutes). `kubectl -n kicad describe pod` and the autoscaler logs show it.
 - A gateway target has no tools: `kubectl -n kicad get pods`, then the sidecar or `krt-mcp` logs. The gateway fails open, so the other targets keep working.
+
+## Libraries (Part-DB + team library)
+- `Part-DB` (HTTP library, global sym-lib-table): every team part, with fields (Part-DB ID, MPN, LCSC SPN). Projects made
+  from the template place their symbols from it (lib_id `Part-DB:<part>`), so *Update symbols from library* pulls from Part-DB.
+- `KiCadAIPlayground` (global sym- and fp-lib-table): the team library [kicad-library](https://github.com/KiCadAIPlayground/kicad-library)
+  with our own symbols, footprints and 3D models, under the path variable `KICAD_TEAM_LIB=/config/projects/kicad-library`.
+  The krt-mcp pickup clones it (`KRT_PICKUP_EXTRA`), so it needs the GitHub App `k3s-pcb` on the org, like the project repos.
+- Both entries are written by the `kicad-settings` init container on every start (idempotent).

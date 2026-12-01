@@ -156,8 +156,12 @@ spec:
               def pcm(cfg, _pcm=pcm):
                   _pcm(cfg)
                   cfg.setdefault("system", {})["check_for_kicad_updates"] = False  # pinned image, updates come via PR
+              def teamlib(cfg):  # team KiCad library (KiCadAIPlayground/kicad-library), cloned by the krt-mcp pickup
+                  env = cfg.setdefault("environment", {})
+                  env["vars"] = {**(env.get("vars") or {}), "KICAD_TEAM_LIB": "/config/projects/kicad-library"}
               merge("kicad.json", pcm)
               merge("kicad_common.json", api)
+              merge("kicad_common.json", teamlib)
               # All packages of pcm.gedicke.dev, installed like the PCM does (script: apps/kicad/pcm-sync.py)
               shutil.rmtree("/config/.local/share/kicad/10.0/3rdparty/plugins/KiCadRoutingTools", ignore_errors=True)  # pre-PCM copy
               import subprocess
@@ -215,6 +219,15 @@ spec:
                   assert body.endswith(")")
                   entry = '  (lib (name "Part-DB")(type "HTTP")(uri "' + lib + '")(options "")(descr "Team parts from partdb.gedicke.dev"))'
                   open(t, "w").write(body[:-1].rstrip() + "\n" + entry + "\n)\n")
+              # Team library KiCadAIPlayground: own symbols/footprints/3D models, referenced by Part-DB parts
+              for name, uri in (("sym-lib-table", "${KICAD_TEAM_LIB}/symbols/KiCadAIPlayground.kicad_sym"),
+                                ("fp-lib-table", "${KICAD_TEAM_LIB}/footprints/KiCadAIPlayground.pretty")):
+                  t = os.path.join(d, name)
+                  if os.path.exists(t) and '(name "KiCadAIPlayground")' not in open(t).read():
+                      body = open(t).read().rstrip()
+                      assert body.endswith(")")
+                      entry = '  (lib (name "KiCadAIPlayground")(type "KiCad")(uri "' + uri + '")(options "")(descr "KiCadAIPlayground team library"))'
+                      open(t, "w").write(body[:-1].rstrip() + "\n" + entry + "\n)\n")
           env:
             - name: PARTDB_KICAD_TOKEN
               valueFrom: {secretKeyRef: {name: kicad-partdb, key: token}}
