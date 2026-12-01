@@ -65,6 +65,12 @@ extraVars:
     value: "1"
   - name: MCP_EDITING_ENABLED
     value: "1"
+  # Info provider LCSC (free, no key): create parts from an LCSC number with datasheet, parameters, prices
+  # (Part-DB UI "Create from info provider", MCP create_part_from_info_provider). Env vars lock the setting in the UI.
+  - name: PROVIDER_LCSC_ENABLED
+    value: "1"
+  - name: PROVIDER_LCSC_CURRENCY
+    value: EUR
 
 resources:
   requests: {cpu: 20m, memory: 128Mi}
