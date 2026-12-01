@@ -187,6 +187,7 @@ spec:
               location:
                 header:
                   name: R_token
+                  prefix: "" # the header default is "Bearer <token>"; rancher-mcp wants the bare API key
       # Logseq desktop in the cluster (apps/logseq, mcp-logseq sidecar). Personal notes: owner roles only, no mcp.access.
       - name: logseq
         condition: '"mcp.logseq" in jwt.roles || "mcp.admin" in jwt.roles'
