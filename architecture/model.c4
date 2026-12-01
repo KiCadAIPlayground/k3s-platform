@@ -46,7 +46,7 @@ model {
   access = system 'Cloudflare Access' {
     #edge
     style { icon tech:cloudflare }
-    description 'Zero-trust login (Entra IdP) in front of kicad, docs, logseq, notes, code, openbao and soon architecture, landscape, site, zensical, kroki. Groups pcb-team and k3s-admins.'
+    description 'Zero-trust login (Entra IdP) in front of kicad, docs, logseq, notes, code, openbao, architecture, landscape, site, zensical and solidcraft (managed by OpenTofu). Groups pcb-team and k3s-admins.'
   }
   cloudflare = system 'Cloudflare tunnel' {
     #edge
@@ -164,11 +164,12 @@ model {
       tCloudflare = mcptarget 'cloudflare' {
         #mcp
         style { icon tech:cloudflare }
-        description 'Cloudflare MCP (external).'
+        description 'Cloudflare MCP (external, scoped API token).'
       }
       tBitwarden = mcptarget 'bitwarden' {
         #mcp
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
+        description 'Dedicated Bitwarden account (not the personal vault), owner roles only.'
       }
       mcpRancher = app 'mcp-rancher' {
         style { icon tech:rancher }
@@ -205,7 +206,7 @@ model {
     apps = namespace 'Apps' {
       partdb = app 'Part-DB' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/part-db.svg }
-        description 'partdb.gedicke.dev. Parts inventory with its own /mcp.'
+        description 'partdb.gedicke.dev. Parts inventory with its own /mcp and the LCSC info provider.'
       }
       netbox = app 'NetBox' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/netbox.svg }
@@ -229,6 +230,10 @@ model {
       codeServer = app 'code-server' {
         style { icon tech:vscode }
         description 'code.gedicke.dev. VS Code in the browser.'
+      }
+      solidcraft = app 'SolidCraft' {
+        style { icon ./icons/solidcraft.svg }
+        description 'solidcraft.gedicke.dev. Parametric 3D CAD that runs in the browser (WASM). Static files only: no volume, no secrets.'
       }
     }
 
@@ -304,6 +309,7 @@ model {
   cloudflare -> platform.apps.logseq 'logseq, notes'
   cloudflare -> platform.apps.kicad 'kicad'
   cloudflare -> platform.apps.codeServer 'code'
+  cloudflare -> platform.apps.solidcraft 'solidcraft'
   cloudflare -> platform.monitoring.grafana 'grafana'
   cloudflare -> platform.gitops.rancher 'rancher'
   cloudflare -> platform.secrets.openbao 'openbao'

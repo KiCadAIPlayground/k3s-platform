@@ -44,6 +44,9 @@ Secret `partdb-app-secret` is created by External Secrets from OpenBao, and `ext
 - Bootstrap after a fresh install: `scripts/partdb/bootstrap.sh` (users mcp-bot + kicad, MCP permission on groups admins/users, tokens into OpenBao).
 - Also behind the gateway (D-22 revised, owner 2026-11-24): target `partdb`, shared identity Part-DB user `mcp-bot` with an API token of scope `edit` (OpenBao `secret/cluster/mcp/partdb`, see [mcp-gateway](mcp-gateway.md)). Writes via the gateway show up as `mcp-bot`. Per-person access stays possible directly at `https://partdb.gedicke.dev/mcp` (above). Part-DB group permissions for `mcp-bot` still to be reviewed.
 
+## Info provider: LCSC
+`PROVIDER_LCSC_ENABLED=1` and `PROVIDER_LCSC_CURRENCY=EUR` in `values.yaml` (no API key). In the UI use "Create from info provider" with an LCSC number (`Cxxxxx`) to get datasheet, parameters and prices. The MCP tools `search_info_providers` and `create_part_from_info_provider` use the same provider. Because the values come from env vars, the provider setting is locked in the UI: change it in `values.yaml`.
+
 ## Console commands
 Always run them as `www-data`. Run as root, they stop at a prompt and can leave root-owned files in `var/cache`:
 `kubectl -n partdb exec partdb-0 -c part-db -- su www-data -s /bin/sh -c 'php bin/console <cmd>'`

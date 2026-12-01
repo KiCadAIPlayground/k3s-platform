@@ -11,6 +11,9 @@ Homarr v2.14.0 (chart `oci://ghcr.io/homarr-labs/charts/homarr` 8.44.0, image pi
 - The container starts as root (nginx + node); only privilege escalation is blocked. Non-root needs `PUID`/`PGID` plus volume ownership, untested here.
 - Ingress carries `disable-dns-management: "true"` until the hostname cutover ([dns](dns.md)). **Dashy must stay serving until then**; its Ingress for the same host is gone with this PR, so merge this one together with the cutover, or accept that the tunnel route for `home.` points at Homarr while DNS still points to the old cluster.
 
+## SELinux
+Homarr and its bootstrap Job share the data PVC, so both set `seLinuxOptions.level: s0:c312,c947` (`values.yaml`, `overlay/bootstrap.yaml`). See [README](README.md#selinux-and-shared-rwo-volumes).
+
 ## Owner steps (order matters)
 1. `scripts/bao-apply-policies.sh --apply` and `scripts/bao-k8s-roles.sh --apply` (dry run first).
 2. Entra: `scripts/entra-app-homarr.sh` (dry run), then `--apply`. Creates "Homarr (k3s)", redirect above, roles, assignment required, 12-month secret written to OpenBao over stdin (expires in 12 months: rotate with `scripts/tokens/entra.sh`). Then assign yourself and `pcb-team` (group assignment needs P1, see [identity](identity.md)) to `homarr.user`, yourself to `homarr.admin`, in the portal (Enterprise applications > Homarr (k3s) > Users and groups) or like `scripts/entra-roles.sh --assign`.

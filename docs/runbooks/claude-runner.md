@@ -13,6 +13,9 @@ Bundle `apps/claude-runner`, namespace `claude-runner`. Image repo: `KiCadAIPlay
 - Namespace enforces Pod Security `restricted` (warn/audit too). Orchestrator egress is limited by `orchestrator-egress` (DNS, API server on 6443 in 10/8, 443 to the public internet).
 - OpenBao: policy/role `eso-claude-runner` exist, but the ExternalSecret still uses the shared ClusterSecretStore `openbao`, because no per-namespace SecretStore is deployed anywhere yet. **`eso-claude-runner` is unused until the switch-over** ([openbao](openbao.md)); the prepared SecretStore is in `scripts/bao/secretstores/secretstores.yaml`.
 
+## MCP access from a session
+A session reaches the MCP gateway ([mcp-gateway](mcp-gateway.md)), so Claude in the runner can use the same tools as a team member. The Entra app "Claude Runner (k3s)" has the app role `mcp.access` on "MCP Gateway (k3s)". ExternalSecret `claude-runner-entra` (OpenBao `cluster/claude-runner/entra`: client id, secret, tenant, scope) is mounted by the spawn hook at `/etc/claude/entra`, and the session turns it into a gateway token with client credentials. `mcp.access` does not cover the owner-only targets (rancher, logseq, cloudflare, bitwarden, grafana).
+
 ## Accepted risks
 - **Secrets RBAC without `resourceNames`:** work-order Secrets get unpredictable names, so the orchestrator may patch/delete any Secret in this namespace. The namespace holds only the environment key Secret and work orders; a compromised orchestrator could delete them (denial of service) but cannot read them (no `get`/`list`).
 - **DNS tunnelling:** runner pods may query kube-dns, which recurses to the internet, so data can leak through DNS names despite the allow-list. Mitigation if it matters: a dedicated resolver (CoreDNS or dnsmasq) that only answers the allow-listed names, with the runner policy pointing at it instead of kube-dns.
