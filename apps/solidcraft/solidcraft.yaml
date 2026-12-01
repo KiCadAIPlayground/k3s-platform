@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: solidcraft}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: solidcraft, namespace: solidcraft}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: solidcraft}}
+  template:
+    metadata:
+      labels: {app: solidcraft}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          # upstream packaging/docker/Dockerfile (nginx-unprivileged, read-only root fs). Bump tag + digest per release.
+          image: ghcr.io/tangency-labs/solidcraft-web:0.53.0@sha256:083276f58295bc2c435ad4e47a66ed0c53061108a15c923d3912026360c76428
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /, port: http}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi} # serves static files only, the CAD runs in the browser
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: solidcraft, namespace: solidcraft}
+spec:
+  type: ClusterIP
+  selector: {app: solidcraft}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: solidcraft
+  namespace: solidcraft
+  annotations: {}
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: solidcraft.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: solidcraft, port: {name: http}}}}
+---
+# Ingress only from the tunnel connector pods; no egress needed (static files).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: solidcraft, namespace: solidcraft}
+spec:
+  podSelector: {matchLabels: {app: solidcraft}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 8080}]
+  egress: []

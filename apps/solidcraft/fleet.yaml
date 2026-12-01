@@ -1,0 +1,4 @@
+# Fleet bundle: SolidCraft (parametric 3D CAD, Rust/WASM) in the browser at https://solidcraft.gedicke.dev.
+# Upstream image (static site + unprivileged nginx), behind Cloudflare Access (pcb-team, infra/cloudflare).
+# Designs live in each user's browser storage (OPFS), nothing server-side. Runbook: docs/runbooks/solidcraft.md
+defaultNamespace: solidcraft

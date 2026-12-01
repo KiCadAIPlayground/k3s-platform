@@ -35,6 +35,7 @@ locals {
     "landscape.gedicke.dev"    = { name = "Landscape", group = "pcb-team" }
     "site.gedicke.dev"         = { name = "Docs site (MkDocs Material)", group = "pcb-team" }
     "zensical.gedicke.dev"     = { name = "Docs site (Zensical)", group = "pcb-team" }
+    "solidcraft.gedicke.dev"   = { name = "SolidCraft (3D CAD)", group = "pcb-team" }
     # Not here on purpose: kroki.gedicke.dev (stateless renderer, readers' browsers load diagram images from it directly),
     # and apps with their own Entra login: homarr, netbox, grafana, mcp (gateway validates Entra JWTs).
   }

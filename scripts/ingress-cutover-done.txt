@@ -15,5 +15,6 @@ docs-site/docs-site
 docs-site/docs-site-zensical
 kroki/kroki
 landscape/landscape
+solidcraft/solidcraft
 monitoring/kps-grafana
 netbox/netbox
