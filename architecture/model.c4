@@ -169,7 +169,7 @@ model {
       tBitwarden = mcptarget 'bitwarden' {
         #mcp
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
-        description 'Dedicated Bitwarden account (not the personal vault), owner roles only.'
+        description 'Meant for a dedicated Bitwarden account (for now the owner account, temporary), owner roles only.'
       }
       mcpRancher = app 'mcp-rancher' {
         style { icon tech:rancher }

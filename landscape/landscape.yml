@@ -748,7 +748,7 @@ categories:
                   url: "https://architecture.gedicke.dev/#/view/browserFlow/"
           - name: KiCad
             homepage_url: https://www.kicad.org
-            repo_url: https://gitlab.com/kicad/code/kicad
+            repo_url: https://github.com/KiCad/kicad-source-mirror
             logo: kicad.svg
             description: "Shared KiCad desktop on the burst pool, with kicad-mcp and krt-mcp."
             extra:
