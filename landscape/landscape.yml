@@ -647,7 +647,7 @@ categories:
             homepage_url: https://github.com/Part-DB/Part-DB-server
             repo_url: https://github.com/Part-DB/Part-DB-server
             logo: part-db.svg
-            description: "Electronic parts inventory with an MCP endpoint."
+            description: "Electronic parts inventory with an MCP endpoint and the LCSC info provider."
             extra:
               other_links:
                 - name: "Wiki: Services"
@@ -748,11 +748,27 @@ categories:
                   url: "https://architecture.gedicke.dev/#/view/browserFlow/"
           - name: KiCad
             homepage_url: https://www.kicad.org
+            repo_url: https://github.com/KiCad/kicad-source-mirror
             logo: kicad.svg
             description: "Shared KiCad desktop on the burst pool, with kicad-mcp and krt-mcp."
             extra:
               other_links:
                 - name: "Wiki: Services"
                   url: "https://docs.gedicke.dev/platform/services"
+                - name: "Runbook: kicad"
+                  url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/kicad.md"
                 - name: "Architecture view: MCP gateway"
                   url: "https://architecture.gedicke.dev/#/view/mcpNamespace/"
+          - name: SolidCraft
+            homepage_url: https://github.com/tangency-labs/solidcraft
+            repo_url: https://github.com/tangency-labs/solidcraft
+            logo: solidcraft.svg
+            description: "Parametric 3D CAD in the browser (solidcraft.gedicke.dev), runs as WASM."
+            extra:
+              other_links:
+                - name: "Wiki: Services"
+                  url: "https://docs.gedicke.dev/platform/services"
+                - name: "Runbook: solidcraft"
+                  url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/solidcraft.md"
+                - name: "Architecture view: browser request flow"
+                  url: "https://architecture.gedicke.dev/#/view/browserFlow/"

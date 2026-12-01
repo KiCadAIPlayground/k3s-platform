@@ -141,6 +141,13 @@ Claude then uses the `bao` CLI with that token. D-23 stays: there is no OpenBao 
 3. After merge: `kubectl get secretstore -A` must be `Valid` and `kubectl get externalsecrets -A` all `SecretSynced` (force a sync with the annotation above).
 4. Only when every namespace is switched: delete the ClusterSecretStore, then role `eso` and policy `eso`.
 
+## Secrets engines: `kubernetes-creds/` and `ssh-client-signer/`
+`scripts/bao-engines.sh [--apply]` (owner, dry-run by default, needs `BAO_ADDR` and an admin token) enables two engines next to KV:
+- **`kubernetes-creds/`**: short-lived cluster credentials. Roles `cluster-admin` (TTL 8h, max 24h) and `view` (1h, max 8h). OpenBao's own ServiceAccount creates the temporary ServiceAccount and binding; its RBAC is in `apps/openbao-engines/rbac.yaml` (may bind only `cluster-admin`, `view`, `edit`). Example: `bao write kubernetes-creds/creds/view kubernetes_namespace=default ttl=1h` returns a `service_account_token`.
+- **`ssh-client-signer/`**: SSH user CA (ed25519). Role `root` signs a public key for 4h (max 24h): `bao write -field=signed_key ssh-client-signer/sign/root public_key=@$HOME/.ssh/id_ed25519.pub > ~/.ssh/id_ed25519-cert.pub`. The nodes must trust the CA through `TrustedUserCAKeys` in sshd. The script prints the CA public key but does not install it, and no file in this repo does that yet.
+
+Not verified here: whether both engines are already enabled on the live OpenBao (needs an owner token).
+
 ## Reloader and token rotation
 
 - `apps/reloader` (Stakater Reloader 1.4.25, chart 2.2.21, installed in namespace `logseq`, `watchGlobally: false`: namespaced Roles only, no cluster-wide Secret read). It only restarts workloads that carry `secret.reloader.stakater.com/reload: "<secret>"`: today Deployment `logseq-desktop` (`logseq-app`). To cover another namespace, add another bundle directory with its own `defaultNamespace` (one release per namespace); do not switch to global watch without accepting cluster-wide Secret read. The old cluster ran it in `kicad`, which is deferred.

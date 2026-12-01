@@ -1,6 +1,6 @@
 # MCP gateway (agentgateway)
 
-`https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.7.0 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it is redeployed unchanged except: the `kicad` and `pcbtools` targets are removed (KiCad is deferred) and `grafana` is added ([monitoring](monitoring.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
+`https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.7.0 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it carries the targets below (`kicad` and `pcbtools` are back since KiCad runs again, see [kicad](kicad.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
 
 ## Targets
 | Target | What | Upstream identity / token (OpenBao) |
@@ -10,6 +10,12 @@
 | `partdb` | Part-DB built-in MCP, in-cluster (`partdb.partdb.svc`), see [partdb](partdb.md) | Part-DB user `mcp-bot`, token scope `edit`, `secret/cluster/mcp/partdb` |
 | `github` | `api.githubcopilot.com/mcp/` | owner's fine-grained token for org `KiCadAIPlayground` (acts as `gedicke-dev`), `secret/cluster/mcp/github` |
 | `grafana` | Grafana MCP (`apps/monitoring/overlay/grafana-mcp.yaml`), metrics and logs read-only, only `mcp.grafana` and `mcp.admin` (not `mcp.access`: logs can be sensitive) | Grafana service account token, see [monitoring](monitoring.md) |
+| `likec4` | LikeC4 MCP in ns `likec4` (the architecture model), role `mcp.likec4` | none |
+| `kicad` | kicad-mcp sidecar of the KiCad desktop (`kicad.kicad.svc:3334`), see [kicad](kicad.md) | bearer, `secret/cluster/mcp/kicad` |
+| `pcbtools` | krt-mcp (`krt-mcp.kicad.svc:3335`), see [kicad](kicad.md) | bearer, `secret/cluster/mcp/krt` |
+| `logseq` | mcp-logseq next to the Logseq desktop (`logseq-mcp.logseq.svc:3336`), owner roles only (`mcp.logseq`, `mcp.admin`), see [logseq](logseq.md) | bearer in the `logseq-mcp-token` Secret |
+| `cloudflare` | Cloudflare's hosted MCP (`mcp.cloudflare.com/mcp`), roles `mcp.cloudflare` / `mcp.admin` | scoped Cloudflare API token, `secret/cluster/mcp/cloudflare` |
+| `bitwarden` | `@bitwarden/mcp-server` behind supergateway in ns `mcp` (`apps/mcp-gateway/bitwarden.yaml`), roles `mcp.bitwarden` / `mcp.admin`. Uses a **dedicated Bitwarden account** on vault.bitwarden.eu, meant for a **dedicated** account; **for now it is the owner's own account** (temporary, swap in a dedicated one). Set `replicas: 0` to switch it off | `secret/cluster/mcp/bitwarden` (client_id, client_secret, master_password; pasted in the OpenBao UI). No bearer: a NetworkPolicy admits only the gateway pod |
 | `rancher` | rancher-ai-mcp v1.2.0-alpha.6 in ns `mcp` (`apps/mcp-rancher/`), only role `mcp.admin` (`k3s-admins`) | owner's Rancher API key, `RANCHER_URL=https://rancher.cattle-system`, `secret/cluster/mcp/rancher` |
 
 Upstream tokens are synced by ExternalSecrets: `apps/mcp-gateway/secrets.yaml` (wiki, partdb, github) and `apps/mcp-rancher` (rancher). Writes through the gateway are attributed to the bot or token owner, not to the caller. The MCP backend uses `failureMode: FailOpen`: if one target is down, the others still work.
