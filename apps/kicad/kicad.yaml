@@ -88,6 +88,10 @@ spec:
       labels: {app: kicad}
     spec:
       nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      # kicad-config (RWO) is shared with krt-mcp and the apps Job. Under SELinux (Alma, enforcing) every pod gets random MCS
+      # categories and containerd relabels the volume to them on mount, which locks out the pods already running (the desktop
+      # lost its own Wayland socket). One fixed level for all three pods keeps the label stable. Keep them in sync.
+      securityContext: {seLinuxOptions: {level: "s0:c271,c828"}}
       tolerations:
         - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
       automountServiceAccountToken: false

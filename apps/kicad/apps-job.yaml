@@ -2,7 +2,7 @@
 # name suffix; Fleet removes the old Job. No ttlSecondsAfterFinished: Fleet would recreate a deleted Job forever.
 apiVersion: batch/v1
 kind: Job
-metadata: {name: kicad-apps-4, namespace: kicad}
+metadata: {name: kicad-apps-5, namespace: kicad}
 spec:
   backoffLimit: 2
   activeDeadlineSeconds: 3600
@@ -10,6 +10,7 @@ spec:
     spec:
       restartPolicy: OnFailure
       nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      securityContext: {seLinuxOptions: {level: "s0:c271,c828"}} # same SELinux level as the other kicad-config pods, see kicad.yaml
       tolerations:
         - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
       affinity: # kicad-config is RWO: must run on the node where the desktop runs

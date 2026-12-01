@@ -20,6 +20,7 @@ spec:
       labels: {app: krt-mcp}
     spec:
       nodeSelector: {workload: burst} # burst pool, see fleet.yaml
+      securityContext: {seLinuxOptions: {level: "s0:c271,c828"}} # same SELinux level as the other kicad-config pods, see kicad.yaml
       tolerations:
         - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
       affinity: # kicad-config is RWO: must run on the node where the desktop runs
