@@ -239,6 +239,7 @@ spec:
         - name: kicad
           image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
           env:
+            - {name: KICAD_TEAM_LIB, value: /config/projects/kicad-library} # team library path variable; kicad_common.json only exists after KiCad's first run
             - {name: PUID, value: "1000"}
             - {name: PGID, value: "1000"}
             - {name: TZ, value: Europe/Berlin}
