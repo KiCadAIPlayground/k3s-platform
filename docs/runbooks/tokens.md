@@ -67,7 +67,7 @@ Not credentials: Entra app IDs, tenant ID, Cloudflare account/zone IDs, `SAML_ID
 | Cloudflare tokens (#4) | `scripts/tokens/cloudflare.sh tunnel-controller`; owner: bootstrap token + `--apply --bao` |
 | Entra secrets (#6) | `scripts/tokens/entra.sh`; owner: run per app, switch consumer |
 | GitHub App | `scripts/tokens/github-app.sh` mints on demand (unused until KiCad returns) |
-| Bearer rotation | `apps/token-rotation`, suspended, no targets yet |
+| Bearer rotation | `apps/token-rotation`, suspended; targets `cluster/mcp/kicad`, `cluster/mcp/krt` |
 | Not automated | #1, #2, #7, #8, #9, #20, #26 |
 
 ## How to rotate

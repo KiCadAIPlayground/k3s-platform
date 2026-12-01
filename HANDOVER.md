@@ -10,7 +10,7 @@
 4. Later: CNPG S3 backups (needs the bucket), the docs-tooling PR, self-hosted Claude environments (W5), retiring the old cluster (last, irreversible).
 
 ## Open points
-- KiCad, `pcbtools`/`kicad` gateway targets and the token-rotation targets are removed until KiCad returns.
+- KiCad is back (apps/kicad): gateway targets `kicad`/`pcbtools` are live; token-rotation has its targets again (`cluster/mcp/kicad`, `cluster/mcp/krt`) but the CronJob is still suspended.
 - Several things are only provable on a cluster: tunnel controller behaviour, CNPG on AlmaLinux/SELinux, barman backup and restore, the Selkies pod under SELinux, burst autoscaling. They are the test-cluster checklist.
 - NetBox group-to-role mapping, Alertmanager receivers, Rancher MCP read-only user: carried over from the old repo, still open.
 - Names to confirm: Entra group `grp-app-partdb-admin` and app role `partdb.admin` for Philip (placeholders, see `docs/runbooks/identity.md`).

@@ -33,7 +33,7 @@ model {
     description 'Admin access to the nodes and the Kubernetes API. The apps are not reachable on the public IPv4.'
   }
   bitwarden = external 'Bitwarden' {
-    style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
+    style { icon https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/bitwarden.svg }
     description 'Password manager, reached by the bitwarden MCP target.'
   }
   opentofu = external 'OpenTofu (infra/cloudflare)' {
@@ -168,7 +168,7 @@ model {
       }
       tBitwarden = mcptarget 'bitwarden' {
         #mcp
-        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bitwarden.svg }
+        style { icon https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/bitwarden.svg }
         description 'Meant for a dedicated Bitwarden account (for now the owner account, temporary), owner roles only.'
       }
       mcpRancher = app 'mcp-rancher' {
