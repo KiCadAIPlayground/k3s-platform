@@ -1,6 +1,6 @@
 # Part-DB
 
-Chart `part-db/part-db` 0.1.2 (repo https://part-db.github.io/helm-charts), image `jbtronics/part-db1:v2.21.2`, namespace `partdb`, release `partdb`. Values: [apps/partdb/values.yaml](../../apps/partdb/values.yaml); Fleet bundle definition: [apps/partdb/fleet.yaml](../../apps/partdb/fleet.yaml). Fleet deploys it from `main` (no `takeOwnership`: nothing was installed by hand); the manual helm commands below are for debugging.
+Chart `part-db/part-db` 0.1.2 (repo https://part-db.github.io/helm-charts), image `jbtronics/part-db1:v2.21.3` (pinned by digest in `image.tag`), namespace `partdb`, release `partdb`. Values: [apps/partdb/values.yaml](../../apps/partdb/values.yaml); Fleet bundle definition: [apps/partdb/fleet.yaml](../../apps/partdb/fleet.yaml). Fleet deploys it from `main` (no `takeOwnership`: nothing was installed by hand); the manual helm commands below are for debugging.
 
 Key values: `fullnameOverride: partdb` (Service `partdb.partdb.svc:80`), `TRUSTED_PROXIES` 10.0.0.0/8, SQLite on 10 Gi PVC `data-partdb-0` (`hcloud-retain`). Hostname `partdb.gedicke.dev` comes from the chart's Ingress (`ingress.enabled`, class `cloudflare-tunnel`, [dns](dns.md)). On `k3s-platform` it starts with an empty database: the first admin password is printed by the init container (below), then SAML roles apply.
 
