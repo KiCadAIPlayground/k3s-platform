@@ -6,14 +6,14 @@
 # Retries until Homarr has created its tables (first start). Re-runs when Fleet changes the Job (bump the name).
 apiVersion: batch/v1
 kind: Job
-metadata: {name: homarr-bootstrap-1, namespace: homarr}
+metadata: {name: homarr-bootstrap-2, namespace: homarr}
 spec:
   backoffLimit: 20
   ttlSecondsAfterFinished: 86400
   template:
     spec:
       restartPolicy: OnFailure
-      securityContext: {seccompProfile: {type: RuntimeDefault}}
+      securityContext: {seccompProfile: {type: RuntimeDefault}, seLinuxOptions: {level: "s0:c312,c947"}} # same level as values.yaml
       containers:
         - name: bootstrap
           image: ghcr.io/homarr-labs/homarr:v2.14.0@sha256:742940b00ed13e8649ddfd81532ad8f4140ad413ed0591f464ff6e4f7ff3c276 # same image: has node + better-sqlite3

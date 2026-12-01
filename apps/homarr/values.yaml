@@ -29,6 +29,9 @@ persistence:
     size: 10Gi # Hetzner bills 10Gi minimum anyway
 podSecurityContext:
   seccompProfile: {type: RuntimeDefault}
+  # fixed SELinux level shared with overlay/bootstrap.yaml: both mount homarr-database (RWO), and a pod with random MCS
+  # categories relabels the volume on mount, locking the other one out (same bug as KiCad on Alma)
+  seLinuxOptions: {level: "s0:c312,c947"}
 securityContext:
   # image starts as root (nginx + node, PUID/PGID optional); only privilege escalation is blocked
   allowPrivilegeEscalation: false
