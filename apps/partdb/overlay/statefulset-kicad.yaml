@@ -13,7 +13,7 @@ spec:
     spec:
       initContainers:
         - name: kicad-lists
-          image: docker.io/jbtronics/part-db1:v2.21.2 # same image as the app (values.yaml), so the official lists match its version
+          image: docker.io/jbtronics/part-db1:v2.21.3@sha256:b0c48d5ff6722d2a76a3c228403ca9eacc2dec3e0b52580a09e193c6176d9794 # same image as the app (values.yaml), so the official lists match its version
           command: [sh, -ec]
           args:
             - |
