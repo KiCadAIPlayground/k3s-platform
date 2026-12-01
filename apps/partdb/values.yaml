@@ -71,6 +71,9 @@ extraVars:
     value: "1"
   - name: PROVIDER_LCSC_CURRENCY
     value: EUR
+  # Part-DB browser plugin (send a supplier page from the browser to "create part"); off by default, answers 451
+  - name: BROWSER_PLUGIN_ENABLED
+    value: "1"
 
 resources:
   requests: {cpu: 20m, memory: 128Mi}

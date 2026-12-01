@@ -2,5 +2,7 @@
 resources:
   - saml-config.yaml
   - secrets.yaml
+  - kicad-team-lists.yaml
 patches:
   - path: statefulset-saml.yaml
+  - path: statefulset-kicad.yaml

@@ -1,0 +1,62 @@
+# KiCad autocomplete entries for the team library (KiCadAIPlayground/kicad-library), appended to the
+# official lists by the kicad-lists init container (statefulset-kicad.yaml). Regenerate: kicad-library/partdb-lists.sh
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: partdb-kicad-team-lists, namespace: partdb}
+data:
+  symbols.txt: |
+    KiCadAIPlayground:ACT45B-220-2P-TL003
+    KiCadAIPlayground:AN54LM-20B
+    KiCadAIPlayground:AN54LQ-15
+    KiCadAIPlayground:BHI385
+    KiCadAIPlayground:BL54LM20B
+    KiCadAIPlayground:BME690
+    KiCadAIPlayground:BMM350
+    KiCadAIPlayground:BMP581
+    KiCadAIPlayground:COM-15141
+    KiCadAIPlayground:IPS2200BI1W
+    KiCadAIPlayground:MAX-F10S-00B
+    KiCadAIPlayground:RAA2P3200E4GSP
+    KiCadAIPlayground:SK6812-EC20
+    KiCadAIPlayground:SK6812_SIDE
+    KiCadAIPlayground:STM32C092KCT6
+    KiCadAIPlayground:SX1509BIULTRT
+    KiCadAIPlayground:TCAN4550RGYR
+    KiCadAIPlayground:TPS25762DQRQLRQ1
+    KiCadAIPlayground:TPS25810TWRVCRQ1
+    KiCadAIPlayground:TPS55289RYQR
+    KiCadAIPlayground:UPD350DT-Q8X
+    KiCadAIPlayground:USB2517I-JZX
+    KiCadAIPlayground:USB7052N-KDX
+  footprints.txt: |
+    KiCadAIPlayground:ACT45B
+    KiCadAIPlayground:AN54LM-20
+    KiCadAIPlayground:AN54LQ15
+    KiCadAIPlayground:BHI385_LGA20
+    KiCadAIPlayground:BL54LM20B_ChipAntenna
+    KiCadAIPlayground:BME690_LGA8
+    KiCadAIPlayground:BMM350_WLCSP9
+    KiCadAIPlayground:BMP581_LGA10
+    KiCadAIPlayground:COM-15141_SPK
+    KiCadAIPlayground:Higo_MiniB_2P_PLACEHOLDER
+    KiCadAIPlayground:Higo_MiniB_3P_PANEL_PLACEHOLDER
+    KiCadAIPlayground:Higo_MiniB_3P_PLACEHOLDER
+    KiCadAIPlayground:Higo_MiniB_6P_PLACEHOLDER
+    KiCadAIPlayground:Higo_MiniF_5P_PLACEHOLDER
+    KiCadAIPlayground:Higo_MiniF_8P_PLACEHOLDER
+    KiCadAIPlayground:Hirose_DF40C-60DP-0.4V_2x30-1MP_P0.4mm
+    KiCadAIPlayground:Hirose_DF40HC(4.0)-60DS-0.4V_2x30_P0.4mm
+    KiCadAIPlayground:LQFP-32_STM32C092KCT6
+    KiCadAIPlayground:MAX-F10S_LCC18
+    KiCadAIPlayground:QFN-28_4x4_UPD350
+    KiCadAIPlayground:QFN-28_SX1509BIULTRT
+    KiCadAIPlayground:QFN-64_9x9_USB2517
+    KiCadAIPlayground:SK6812-EC20
+    KiCadAIPlayground:SK6812SIDE
+    KiCadAIPlayground:TCAN4550RGYR
+    KiCadAIPlayground:TPS55289RYQR
+    KiCadAIPlayground:TSSOP-16_4.4x5_P0.65_IPS2200
+    KiCadAIPlayground:TSSOP-16_4.4x5_P0.65_RAA2P3200
+    KiCadAIPlayground:VQFN-100_12x12_USB7052
+    KiCadAIPlayground:VQFN-HR-29_6x5_TPS2576x_RQL
+    KiCadAIPlayground:WQFN-20_3x4_TPS25810_Q1

@@ -1,0 +1,35 @@
+# KiCad helpers in Part-DB:
+# - autocomplete lists for the KiCad symbol/footprint fields: the init container writes symbols_custom.txt /
+#   footprints_custom.txt = the image's official lists + our team library (ConfigMap partdb-kicad-team-lists).
+#   Part-DB uses them when System settings > Misc > KiCad EDA > "Use custom list" is on (stored in the DB).
+# - footprint preview images (Part-DB/kicad-footprint-images) on the data PVC, so they survive restarts.
+#   Download once: kubectl -n partdb exec partdb-0 -c part-db -- su www-data -s /bin/sh -c 'php bin/console partdb:attachments:download-footprint-images'
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: partdb
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: kicad-lists
+          image: docker.io/jbtronics/part-db1:v2.21.2 # same image as the app (values.yaml), so the official lists match its version
+          command: [sh, -ec]
+          args:
+            - |
+              cp -a /var/www/html/public/kicad/. /kicad/
+              cat /var/www/html/public/kicad/symbols.txt /team/symbols.txt > /kicad/symbols_custom.txt
+              cat /var/www/html/public/kicad/footprints.txt /team/footprints.txt > /kicad/footprints_custom.txt
+              chown -R 33:33 /kicad
+          volumeMounts:
+            - {name: kicad-lists, mountPath: /kicad}
+            - {name: kicad-team-lists, mountPath: /team, readOnly: true}
+      containers:
+        - name: part-db
+          volumeMounts:
+            - {name: kicad-lists, mountPath: /var/www/html/public/kicad}
+            - {name: data, mountPath: /var/www/html/public/custom/footprints, subPath: custom_footprints}
+      volumes:
+        - {name: kicad-lists, emptyDir: {}}
+        - name: kicad-team-lists
+          configMap: {name: partdb-kicad-team-lists}
