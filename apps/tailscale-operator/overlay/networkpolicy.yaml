@@ -1,0 +1,13 @@
+# Egress proxies for Services in ns mcp forward any TCP they get to a tailnet device (the owner's Mac). Only the
+# MCP gateway pod may send them traffic. Their own tailnet traffic is outbound (plus replies), so it is not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mcp-egress-proxies-from-gateway, namespace: tailscale}
+spec:
+  podSelector:
+    matchLabels: {tailscale.com/parent-resource-ns: mcp}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: mcp-gateway}}

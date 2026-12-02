@@ -82,7 +82,7 @@ echo "== secret-like strings"
 if grep -rnIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|tskey-[a-z]+-[A-Za-z0-9]{6,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hvs\.[A-Za-z0-9]{20,}|s\.[A-Za-z0-9]{24}\b|xox[bp]-|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,})' --exclude-dir=.git --exclude=verify.sh .; then note "secret-like string found"; fi
 
 echo "== bash -n"
-for s in scripts/*.sh scripts/tokens/*.sh; do bash -n "$s" || note "bash: $s"; done
+for s in scripts/*.sh scripts/tokens/*.sh scripts/local-mcp-bridge/*.sh; do bash -n "$s" || note "bash: $s"; done
 
 echo "== kroki lint self-check"
 sh scripts/lint-wiki-kroki.sh --selftest || note "lint-wiki-kroki selftest"
