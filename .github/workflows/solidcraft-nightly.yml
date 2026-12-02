@@ -1,0 +1,75 @@
+# Builds upstream SolidCraft's newest nightly as a web image (upstream publishes nightlies only as GitHub pre-releases,
+# no image). Picks the newest non-draft release whose tag contains "-nightly.", builds upstream's own
+# packaging/docker/Dockerfile at that tag and pushes ghcr.io/kicadaiplayground/solidcraft-nightly:nightly and :<tag>.
+# Skips the build when :<tag> is already in the registry. apps/solidcraft-nightly pulls :nightly and restarts daily.
+# Pull requests that touch this file build without pushing. Runbook: docs/runbooks/solidcraft-nightly.md
+name: solidcraft-nightly
+on:
+  schedule:
+    - cron: "30 6 * * *" # upstream publishes its nightly around 05:40-06:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/solidcraft-nightly.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # a cold upstream web build (Rust -> WASM with trunk, inside Docker) takes 30-55 minutes
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/kicadaiplayground/solidcraft-nightly
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh api 'repos/tangency-labs/solidcraft/releases?per_page=50' \
+            --jq '[.[] | select((.draft | not) and (.tag_name | contains("-nightly.")))] | sort_by(.created_at) | last | .tag_name // empty')
+          [ -n "$tag" ] || { echo "::error::no nightly release found upstream"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "upstream nightly: $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: have
+        if: github.event_name != 'pull_request'
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:${{ steps.pick.outputs.tag }}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "already pushed, nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.have.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tangency-labs/solidcraft
+          ref: ${{ steps.pick.outputs.tag }}
+          path: upstream
+          persist-credentials: false
+      - if: steps.have.outputs.skip != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: build
+        if: steps.have.outputs.skip != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: upstream
+          file: upstream/packaging/docker/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          provenance: false
+          tags: |
+            ${{ env.IMAGE }}:nightly
+            ${{ env.IMAGE }}:${{ steps.pick.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.pick.outputs.tag }}
+      - if: steps.have.outputs.skip != 'true' && github.event_name != 'pull_request'
+        run: echo '`${{ env.IMAGE }}:${{ steps.pick.outputs.tag }}@${{ steps.build.outputs.digest }}`' >> "$GITHUB_STEP_SUMMARY"
