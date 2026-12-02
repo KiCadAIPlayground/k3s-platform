@@ -1,0 +1,4 @@
+# Fleet bundle: SolidCraft upstream nightly at https://solidcraft-nightly.gedicke.dev, next to the stable apps/solidcraft.
+# Image built by .github/workflows/solidcraft-nightly.yml, behind Cloudflare Access (pcb-team, infra/cloudflare).
+# Runbook: docs/runbooks/solidcraft-nightly.md
+defaultNamespace: solidcraft-nightly

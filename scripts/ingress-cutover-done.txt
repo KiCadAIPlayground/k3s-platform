@@ -15,6 +15,7 @@ docs-site/docs-site-zensical
 kroki/kroki
 landscape/landscape
 solidcraft/solidcraft
+solidcraft-nightly/solidcraft-nightly
 d2-playground/d2-playground
 monitoring/kps-grafana
 netbox/netbox
