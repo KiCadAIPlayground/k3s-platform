@@ -1,0 +1,54 @@
+# Follow the k3s v1.36 channel: patch releases only (1.36.x). Never 1.37 on its own: Rancher 2.15.3 certifies k3s up to 1.36.
+# Minor upgrade = change the channel URL in a PR after checking the Rancher support matrix.
+# The image tag comes from the channel (rancher/k3s-upgrade:<version>), so it cannot be digest-pinned here.
+# Do not run `hetzner-k3s upgrade` on this cluster: it creates its own k3s-server/k3s-agent Plans that would race these.
+# Window: nights, Europe/Berlin. The single master restarts k3s in place (cordon, no drain): the API is gone ~1 minute,
+# workloads keep running.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-server-channel
+  namespace: system-upgrade
+  labels: {k3s-upgrade: server}
+spec:
+  channel: https://update.k3s.io/v1-release/channels/v1.36
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: In, values: ["true"]}
+  serviceAccountName: system-upgrade
+  tolerations:
+    - {key: CriticalAddonsOnly, operator: Equal, value: "true", effect: NoExecute}
+  window: {days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday], startTime: "02:00", endTime: "05:00", timeZone: Europe/Berlin}
+  upgrade:
+    image: rancher/k3s-upgrade
+---
+# Workers (burst pool) after the server is done, one at a time, drained first so pods move cleanly.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-agent-channel
+  namespace: system-upgrade
+  labels: {k3s-upgrade: agent}
+spec:
+  channel: https://update.k3s.io/v1-release/channels/v1.36
+  concurrency: 1
+  drain:
+    force: true
+    deleteEmptydirData: true
+    ignoreDaemonSets: true
+    timeout: 600s
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+  serviceAccountName: system-upgrade
+  tolerations:
+    - {operator: Exists, effect: NoSchedule}
+    - {key: CriticalAddonsOnly, operator: Equal, value: "true", effect: NoExecute}
+  window: {days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday], startTime: "02:00", endTime: "05:00", timeZone: Europe/Berlin}
+  prepare:
+    image: rancher/k3s-upgrade
+    args: [prepare, k3s-server-channel]
+  upgrade:
+    image: rancher/k3s-upgrade

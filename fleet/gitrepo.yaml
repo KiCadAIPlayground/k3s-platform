@@ -44,6 +44,7 @@ spec:
     - apps/agentgateway
     - apps/mcp-gateway
     - apps/rancher-auth
+    - apps/k3s-upgrades
     - apps/mcp-rancher
     - apps/likec4
     # apps
