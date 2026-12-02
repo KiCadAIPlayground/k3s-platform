@@ -17,8 +17,8 @@ spec:
       containers:
         - name: nginx
           # Built site on nginx-unprivileged (both pinned in the Dockerfile). Tag = D2.js version + upstream commit; bump with images.yml.
-          # TODO: pin by digest after the first CI build
-          image: ghcr.io/kicadaiplayground/d2-playground:0.3.0-e229a1f
+
+          image: ghcr.io/kicadaiplayground/d2-playground:0.3.0-e229a1f@sha256:69609f4f088084c7a7178a21edd06c4584ade74eac0f4456ad3fbb977d76b670
           ports: [{name: http, containerPort: 8080}]
           readinessProbe: {httpGet: {path: /, port: http}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
