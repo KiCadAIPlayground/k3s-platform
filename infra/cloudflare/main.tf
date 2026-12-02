@@ -38,6 +38,7 @@ locals {
     "solidcraft.gedicke.dev"         = { name = "SolidCraft (3D CAD)", group = "pcb-team" }
     "solidcraft-nightly.gedicke.dev" = { name = "SolidCraft nightly", group = "pcb-team" }
     "d2.gedicke.dev"                 = { name = "D2 playground", group = "pcb-team" }
+    "massing.gedicke.dev"            = { name = "Massing (BIM)", group = "pcb-team" }
     # Not here on purpose: kroki.gedicke.dev (stateless renderer, readers' browsers load diagram images from it directly),
     # and apps with their own Entra login: homarr, netbox, grafana, mcp (gateway validates Entra JWTs).
   }
