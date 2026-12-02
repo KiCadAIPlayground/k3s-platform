@@ -58,7 +58,7 @@ spec:
       containers:
         - name: builder
           # Built by CI from apps/docs-site/builder (not built yet). TODO: pin by digest after the first push.
-          image: ghcr.io/kicadaiplayground/docs-builder:1.1.0@sha256:0bd4e3b2bbcfcdee89b0ed00c8d05bd101b7d73ba064dc5c7e116f2aaaf3cb74
+          image: ghcr.io/kicadaiplayground/docs-builder:1.1.0@sha256:79ee498aa3d8d3d92a46c5eaed31a877599fcaaf755cdc264c2bd7bc835d2f3c
           env:
             - {name: BRANCH, value: main}
             - {name: INTERVAL, value: "300"}

@@ -18,7 +18,7 @@ spec:
         - name: nginx
           # Contains the built site (nginx-unprivileged base, pinned by digest in the Dockerfile). Bump the tag on each architecture/ change.
           # TODO: pin by digest after the first CI push.
-          image: ghcr.io/kicadaiplayground/architecture-site:0.1.0@sha256:4c8a530736ca5e8b0cbf9583097cb7334dca07632716cedf1fab9b9e9da17f7c
+          image: ghcr.io/kicadaiplayground/architecture-site:0.1.0@sha256:9133bac9342b1f6e544d08d2196ad2e00848d741a0b7053b891cc26907d577f5
           ports: [{name: http, containerPort: 8080}]
           readinessProbe: {httpGet: {path: /, port: http}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
