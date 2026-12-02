@@ -22,3 +22,8 @@ at https://d2.gedicke.dev. Bundle `apps/d2-playground`, namespace `d2-playground
   3. Pin the digest from the run summary (`<tag>@sha256:...`) in `d2-playground.yaml` in a follow-up PR.
 - **Local test:** `docker buildx build --platform linux/amd64 --load -t d2-playground:local -f apps/d2-playground/Dockerfile apps/d2-playground`,
   then `docker run --rm --read-only --tmpfs /tmp -p 18080:8080 d2-playground:local` and open http://localhost:18080.
+
+## New image package is private
+GHCR creates a new package as private, so the first rollout ends in ImagePullBackOff. Set it public once (org packages
+-> d2-playground -> Package settings -> Change visibility -> Public); anonymous pulls must answer 200 at
+`https://ghcr.io/token?scope=repository:kicadaiplayground/d2-playground:pull`. Then delete the pod to skip the back-off.
