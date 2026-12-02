@@ -1,5 +1,4 @@
 # Ingresses whose hostname moved to the new tunnel (cutover done)
-dashy/dashy
 mcp/mcp-gateway
 default/partdb
 default/wiki

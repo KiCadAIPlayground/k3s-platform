@@ -17,7 +17,15 @@ model {
   }
   github = external 'GitHub' {
     style { icon tech:github }
-    description 'Org KiCadAIPlayground. Repos: k3s-platform (Fleet source), wiki, claude-runner-image, atlas.'
+    description 'Org KiCadAIPlayground. Repos: k3s-platform (Fleet source), wiki, claude-runner-image, atlas, kicad-project-template, pp-hardware (boards), claude-plugins. The GitHub App k3s-pcb is not installed on the org yet (krt-mcp pickups fail with 404).'
+  }
+  kicadLibrary = external 'kicad-library (repo)' {
+    style { icon https://upload.wikimedia.org/wikipedia/commons/6/65/KiCad_logo_square.svg }
+    description 'Private repo KiCadAIPlayground/kicad-library: team symbols, footprints and 3D models, nickname KiCadAIPlayground, path variable KICAD_TEAM_LIB, install.sh for desktops.'
+  }
+  claudePlugins = external 'claude-plugins (repo)' {
+    style { icon tech:claude }
+    description 'Plugin marketplace KiCadAIPlayground/claude-plugins. pcb-team 0.3.0 ships the MCP config and the skill pcb-design (board workflow, Part-DB first, Octopart fallback); the project template enables it.'
   }
   hetzner = external 'Hetzner Cloud' {
     style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/hetzner.svg }
@@ -46,7 +54,7 @@ model {
   access = system 'Cloudflare Access' {
     #edge
     style { icon tech:cloudflare }
-    description 'Zero-trust login (Entra IdP) in front of kicad, docs, logseq, notes, code, openbao, architecture, landscape, site, zensical and solidcraft (managed by OpenTofu). Groups pcb-team and k3s-admins.'
+    description 'Zero-trust login (Entra IdP) in front of kicad, d2 (playground), docs, logseq, notes, code, openbao, architecture, landscape, site, zensical and solidcraft (managed by OpenTofu). Groups pcb-team and k3s-admins.'
   }
   cloudflare = system 'Cloudflare tunnel' {
     #edge
@@ -189,6 +197,10 @@ model {
       d2 = app 'k8s-d2' {
         description 'CronJob: renders the cluster diagram every 6 hours and pushes it to the wiki repo.'
       }
+      d2Playground = app 'D2 playground' {
+        style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/d2.svg }
+        description 'd2.gedicke.dev (namespace d2-playground). Self-hosted D2 playground, behind Cloudflare Access pcb-team. Target state, runbook d2-playground.'
+      }
       kroki = app 'Kroki' {
         description 'kroki.gedicke.dev. Renders D2 and other diagram languages.'
       }
@@ -206,7 +218,7 @@ model {
     apps = namespace 'Apps' {
       partdb = app 'Part-DB' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/part-db.svg }
-        description 'partdb.gedicke.dev. Parts inventory with its own /mcp and the LCSC info provider.'
+        description 'partdb.gedicke.dev. Parts inventory (v2.21.3) with its own /mcp, LCSC and Octopart info providers, browser plugin, KiCad HTTP library, footprint previews and KiCad autocomplete lists.'
       }
       netbox = app 'NetBox' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/netbox.svg }
@@ -214,10 +226,7 @@ model {
       }
       homarr = app 'Homarr' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/homarr.svg }
-        description 'homarr.gedicke.dev. Dashboard, Entra OIDC, Kubernetes integration.'
-      }
-      dashy = app 'Dashy' {
-        description 'home.gedicke.dev. Older dashboard, still deployed.'
+        description 'home.gedicke.dev (moved from homarr.gedicke.dev). Start page with all services, Entra OIDC, Kubernetes integration. Replaces Dashy.'
       }
       logseq = app 'Logseq' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/logseq.svg }
@@ -225,7 +234,7 @@ model {
       }
       kicad = app 'KiCad desktop' {
         style { icon https://upload.wikimedia.org/wikipedia/commons/6/65/KiCad_logo_square.svg }
-        description 'kicad.gedicke.dev. Shared desktop on the burst pool, with kicad-mcp and krt-mcp (pcbtools).'
+        description 'kicad.gedicke.dev. Shared desktop on the burst pool, with kicad-mcp and krt-mcp (pcbtools). Team library via KICAD_TEAM_LIB; Part-DB is its HTTP library.'
       }
       codeServer = app 'code-server' {
         style { icon tech:vscode }
@@ -304,8 +313,9 @@ model {
   cloudflare -> platform.docs.kroki 'kroki'
   cloudflare -> platform.apps.partdb 'partdb'
   cloudflare -> platform.apps.netbox 'netbox'
-  cloudflare -> platform.apps.homarr 'homarr'
-  cloudflare -> platform.apps.dashy 'home'
+  cloudflare -> platform.apps.homarr 'home'
+  access -> platform.docs.d2Playground 'd2 (group pcb-team)'
+  cloudflare -> platform.docs.d2Playground 'd2'
   cloudflare -> platform.apps.logseq 'logseq, notes'
   cloudflare -> platform.apps.kicad 'kicad'
   cloudflare -> platform.apps.codeServer 'code'
@@ -372,6 +382,14 @@ model {
   platform.pools.burstDed -> hetzner 'autoscaled server'
   platform.pools.burstShared -> hetzner 'autoscaled server'
   platform.apps.kicad -> platform.pools.burstDed 'scheduled on'
+
+  // ---- KiCad libraries and the pcb-design skill ----------------------------------------
+  platform.apps.kicad -> platform.apps.partdb 'HTTP library Part-DB (symbols Part-DB:<part>)'
+  platform.apps.kicad -> kicadLibrary 'KICAD_TEAM_LIB, global lib tables'
+  platform.mcp.tPcbtools -> kicadLibrary 'pickup (KRT_PICKUP_EXTRA), needs GitHub App'
+  platform.apps.partdb -> kicadLibrary 'autocomplete lists and footprint mirror'
+  claude -> claudePlugins 'installs pcb-team (skill pcb-design)'
+  claudePlugins -> platform.mcp.gateway 'plugin config points at /team/mcp'
 
   // ---- claude runner -----------------------------------------------------------------
   platform.runner.orchestrator -> anthropic 'long-polls for work (environment key)'

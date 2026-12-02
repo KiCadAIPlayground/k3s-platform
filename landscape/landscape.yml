@@ -2,7 +2,7 @@
 # Our stack in the CNCF landscape2 data format. Categories follow the CNCF landscape taxonomy;
 # "Platform Services" is our own category for what the CNCF landscape does not cover.
 # Logos (logos/<slug>.svg): official artwork from the CNCF landscape (cncf/landscape hosted_logos), dashboard-icons,
-# simple-icons or the project repo; owner-picked raster logos (GitHub org avatars, Wikimedia) are PNG wrapped in SVG; monograms for Kroki, Zensical, Dashy, Reloader.
+# simple-icons or the project repo; owner-picked raster logos (GitHub org avatars, Wikimedia) are PNG wrapped in SVG; monograms for Kroki, Zensical, Reloader.
 # extra.other_links per item: our wiki page, runbook and LikeC4 view for that tool.
 categories:
   - name: Provisioning
@@ -555,6 +555,19 @@ categories:
                   url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/docs-platform.md"
                 - name: "Architecture view: docs pipeline"
                   url: "https://architecture.gedicke.dev/#/view/docsPipeline/"
+          - name: D2 playground
+            homepage_url: https://d2.gedicke.dev
+            repo_url: https://github.com/terrastruct/d2
+            logo: d2.svg
+            description: "Self-hosted D2 playground (d2.gedicke.dev), behind Cloudflare Access for pcb-team."
+            extra:
+              other_links:
+                - name: "Runbook: d2-playground"
+                  url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/d2-playground.md"
+                - name: "Wiki: Docs platform"
+                  url: "https://docs.gedicke.dev/platform/docs-platform"
+                - name: "Architecture view: cluster"
+                  url: "https://architecture.gedicke.dev/#/view/cluster/"
           - name: React Flow
             homepage_url: https://reactflow.dev
             repo_url: https://github.com/xyflow/xyflow
@@ -647,7 +660,7 @@ categories:
             homepage_url: https://github.com/Part-DB/Part-DB-server
             repo_url: https://github.com/Part-DB/Part-DB-server
             logo: part-db.svg
-            description: "Electronic parts inventory with an MCP endpoint and the LCSC info provider."
+            description: "Electronic parts inventory with an MCP endpoint, LCSC and Octopart info providers, browser plugin, KiCad HTTP library and footprint previews."
             extra:
               other_links:
                 - name: "Wiki: Services"
@@ -673,24 +686,13 @@ categories:
             homepage_url: https://homarr.dev
             repo_url: https://github.com/homarr-labs/homarr
             logo: homarr.svg
-            description: "Dashboard with Entra OIDC and Kubernetes integration."
+            description: "Start page with all services (home.gedicke.dev, moved from homarr.gedicke.dev), Entra OIDC and Kubernetes integration."
             extra:
               other_links:
                 - name: "Wiki: Services"
                   url: "https://docs.gedicke.dev/platform/services"
                 - name: "Runbook: homarr"
                   url: "https://github.com/KiCadAIPlayground/k3s-platform/blob/main/docs/runbooks/homarr.md"
-                - name: "Architecture view: cluster"
-                  url: "https://architecture.gedicke.dev/#/view/cluster/"
-          - name: Dashy
-            homepage_url: https://dashy.to
-            repo_url: https://github.com/lissy93/dashy
-            logo: dashy.svg
-            description: "Older dashboard (home.gedicke.dev), still deployed."
-            extra:
-              other_links:
-                - name: "Wiki: Services"
-                  url: "https://docs.gedicke.dev/platform/services"
                 - name: "Architecture view: cluster"
                   url: "https://architecture.gedicke.dev/#/view/cluster/"
       - name: AI and Cloud Services

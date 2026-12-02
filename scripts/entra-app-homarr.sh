@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create the Entra app "Homarr (k3s)" for https://homarr.gedicke.dev: web redirect, app roles homarr.admin / homarr.user,
+# Create the Entra app "Homarr (k3s)" for https://home.gedicke.dev: web redirect, app roles homarr.admin / homarr.user,
 # a 12-month client secret written straight to OpenBao (secret/cluster/homarr/oidc), never printed. Dry-run by default.
 # An existing app is left alone (roles are only checked); rotate the secret with scripts/tokens/entra.sh.
 #
@@ -8,7 +8,7 @@
 # Assign users/groups afterwards: scripts/entra-roles.sh-style, see docs/runbooks/homarr.md.
 set -euo pipefail
 NAME="Homarr (k3s)"
-REDIRECT="https://homarr.gedicke.dev/api/auth/callback/oidc"
+REDIRECT="https://home.gedicke.dev/api/auth/callback/oidc"
 G=https://graph.microsoft.com/v1.0
 apply=0
 case "${1:-}" in --apply) apply=1 ;; "") ;; *) echo "usage: $0 [--apply]" >&2; exit 2 ;; esac

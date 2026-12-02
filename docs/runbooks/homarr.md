@@ -1,6 +1,6 @@
 # Homarr (homarr.gedicke.dev)
 
-Homarr v2.14.0 (chart `oci://ghcr.io/homarr-labs/charts/homarr` 8.44.0, image pinned by digest), namespace `homarr`, replaces Dashy at https://homarr.gedicke.dev. Bundle `apps/homarr`; a merge to `main` is a deploy ([fleet](fleet.md)).
+Homarr v2.14.0 (chart `oci://ghcr.io/homarr-labs/charts/homarr` 8.44.0, image pinned by digest), namespace `homarr`, replaces Dashy. **Target state (being rolled out): Homarr moves from `homarr.gedicke.dev` to https://home.gedicke.dev and is the start page with all services; Dashy is retired and `apps/dashy` is removed.** The text below still says `homarr.` where the move has not happened yet; the OIDC redirect URI in Entra changes with the hostname. Bundle `apps/homarr`; a merge to `main` is a deploy ([fleet](fleet.md)).
 
 ## Design
 - **SQLite on a PVC** (10 Gi `hcloud-retain`, single replica, strategy `Recreate`). The chart supports Postgres via `DB_URL`, but boards are a few KB; a CNPG Cluster plus backup wiring would be more to run than the data is worth. The volume survives deleting the app.
@@ -24,8 +24,9 @@ Homarr and its bootstrap Job share the data PVC, so both set `seLinuxOptions.lev
 5. First visit: onboarding wizard creates the local break-glass admin; create groups `homarr.admin` and `homarr.user`; log out and sign in with Microsoft.
 6. Recreate the boards (below), then export them.
 
-## Dashy tiles to recreate
+## Tiles of the start page (from Dashy, plus all services)
 Public section (visible without login: give the `everyone`/guest view permission on this board):
+- [ ] D2 playground: https://d2.gedicke.dev ([d2-playground](d2-playground.md); Cloudflare Access `pcb-team`)
 - [ ] Part-DB: https://partdb.gedicke.dev (ping `http://partdb.partdb.svc.cluster.local`, 302 ok)
 - [ ] KiCad plugins (PCM): https://github.com/KiCadAIPlayground/kicad-pcm (add https://pcm.gedicke.dev/repository.json in KiCad's Plugin and Content Manager)
 

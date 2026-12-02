@@ -38,14 +38,23 @@ Secret `partdb-app-secret` is created by External Secrets from OpenBao, and `ext
 
 ## MCP (AI agents): direct per person, and via the gateway
 - `OAUTH_SERVER_ENABLED=1` and `OAUTH_DCR_ENABLED=1` (Claude Code registers itself); `MCP_ENABLED=1` and `MCP_EDITING_ENABLED=1` (writes allowed, owner decision 2026-11-24).
-- The OAuth signing keys are in `uploads/oauth_{private,public}.key` on the PVC. If they're missing, generate them as `www-data`: `php bin/console partdb:oauth:generate-keys`.
+- The OAuth server key pair is generated and lives in `uploads/oauth_{private,public}.key` on the persistent PVC (per-user SSO MCP works with it). It is not in OpenBao, so back it up. If the files are missing, generate them as `www-data`: `php bin/console partdb:oauth:generate-keys`.
 - Users need the permission "Use MCP tools" (API group). It's set on the groups admins and users.
 - Connect: `claude mcp add --transport http partdb https://partdb.gedicke.dev/mcp`, then `/mcp` → Authenticate. That goes Part-DB login → SSO → Entra → consent screen (choose the scope: read-only or edit).
 - Bootstrap after a fresh install: `scripts/partdb/bootstrap.sh` (users mcp-bot + kicad, MCP permission on groups admins/users, tokens into OpenBao).
 - Also behind the gateway (D-22 revised, owner 2026-11-24): target `partdb`, shared identity Part-DB user `mcp-bot` with an API token of scope `edit` (OpenBao `secret/cluster/mcp/partdb`, see [mcp-gateway](mcp-gateway.md)). Writes via the gateway show up as `mcp-bot`. Per-person access stays possible directly at `https://partdb.gedicke.dev/mcp` (above). Part-DB group permissions for `mcp-bot` still to be reviewed.
 
-## Info provider: LCSC
-`PROVIDER_LCSC_ENABLED=1` and `PROVIDER_LCSC_CURRENCY=EUR` in `values.yaml` (no API key). In the UI use "Create from info provider" with an LCSC number (`Cxxxxx`) to get datasheet, parameters and prices. The MCP tools `search_info_providers` and `create_part_from_info_provider` use the same provider. Because the values come from env vars, the provider setting is locked in the UI: change it in `values.yaml`.
+## Info providers: LCSC and Octopart
+- **LCSC**: `PROVIDER_LCSC_ENABLED=1` and `PROVIDER_LCSC_CURRENCY=EUR` in `values.yaml` (no API key). In the UI use "Create from info provider" with an LCSC number (`Cxxxxx`) to get datasheet, parameters and prices. The MCP tools `search_info_providers` and `create_part_from_info_provider` use the same provider. Because the values come from env vars, the provider setting is locked in the UI: change it in `values.yaml`.
+- **Octopart** (Nexar API): the owner configured the key in the Part-DB settings (UI, stored in the DB, not in git or OpenBao). The Nexar quota is limited, so use LCSC first and Octopart as the fallback (the `pcb-design` skill does the same, see [kicad](kicad.md)).
+- **Browser plugin**: `BROWSER_PLUGIN_ENABLED=1` in `values.yaml` (off by default, the endpoint answers 451). It lets a supplier page in the browser create a part.
+
+## KiCad integration
+Part-DB is the KiCad HTTP library `Part-DB` for the browser KiCad ([kicad](kicad.md)). Overlay files: [statefulset-kicad.yaml](../../apps/partdb/overlay/statefulset-kicad.yaml), [kicad-team-lists.yaml](../../apps/partdb/overlay/kicad-team-lists.yaml).
+- **Autocomplete lists** for the KiCad symbol and footprint fields: an init container `kicad-lists` (same image as the app) writes `symbols_custom.txt` and `footprints_custom.txt` into `public/kicad`: the image's official lists plus our team library from the ConfigMap `partdb-kicad-team-lists`. After the team library gains symbols or footprints, update the ConfigMap. Part-DB only uses the custom lists when System settings > Misc > KiCad EDA > "Use custom list" is on: **that toggle is manual (UI, stored in the DB)**, not set by git.
+- **Footprint preview images** (repo `Part-DB/kicad-footprint-images`) live on the data PVC (subPath `custom_footprints`, mounted at `public/custom/footprints`), so they survive restarts. Download them once: `kubectl -n partdb exec partdb-0 -c part-db -- su www-data -s /bin/sh -c 'php bin/console partdb:attachments:download-footprint-images'`.
+- **Footprints in Part-DB mirror the KiCad footprints** (the library as a tree), each with a preview image and the STEP 3D model.
+- Parts made for a board get lib_id `Part-DB:<part>`; the board repos also have a Part-DB project per board (see [kicad](kicad.md)).
 
 ## Console commands
 Always run them as `www-data`. Run as root, they stop at a prompt and can leave root-owned files in `var/cache`:

@@ -1,4 +1,4 @@
-# Fleet bundle: Homarr dashboard at https://homarr.gedicke.dev (replaces Dashy). Entra login via OIDC, config in Homarr's SQLite DB.
+# Fleet bundle: Homarr dashboard at https://home.gedicke.dev (replaces Dashy). Entra login via OIDC, config in Homarr's SQLite DB.
 # Runbook: docs/runbooks/homarr.md
 defaultNamespace: homarr
 helm:
