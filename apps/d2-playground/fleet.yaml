@@ -1,0 +1,4 @@
+# Fleet bundle: d2-playground. Self-hosted D2 playground (editor + live rendering, D2 compiled to WASM in the browser) at
+# https://d2.gedicke.dev. Image built by CI from apps/d2-playground/Dockerfile. Runbook: docs/runbooks/d2-playground.md
+# OWNER ACTION: protect the hostname with Cloudflare Access (infra/cloudflare), otherwise it is public.
+defaultNamespace: d2-playground

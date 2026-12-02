@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: d2-playground}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: d2-playground, namespace: d2-playground}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: d2-playground}}
+  template:
+    metadata:
+      labels: {app: d2-playground}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          # Built site on nginx-unprivileged (both pinned in the Dockerfile). Tag = D2.js version + upstream commit; bump with images.yml.
+          # TODO: pin by digest after the first CI build
+          image: ghcr.io/kicadaiplayground/d2-playground:0.3.0-e229a1f
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /, port: http}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: d2-playground, namespace: d2-playground}
+spec:
+  type: ClusterIP
+  selector: {app: d2-playground}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: d2-playground
+  namespace: d2-playground
+  annotations: {}
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: d2.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: d2-playground, port: {name: http}}}}
+---
+# Ingress only from the tunnel connector pods; no egress needed (static files, the browser does all the work).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: d2-playground, namespace: d2-playground}
+spec:
+  podSelector: {matchLabels: {app: d2-playground}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 8080}]
+  egress: []
