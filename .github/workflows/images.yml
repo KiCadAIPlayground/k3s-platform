@@ -40,7 +40,7 @@ jobs:
           architecture-site|apps/architecture/Dockerfile|.|0.1.0|^(apps/architecture/(Dockerfile|package)|architecture/)
           landscape|apps/landscape/Dockerfile|.|0.1.0|^(apps/landscape/|landscape/)
           d2-playground|apps/d2-playground/Dockerfile|apps/d2-playground|0.3.0-e229a1f|^apps/d2-playground/
-          netbox|apps/netbox/image/Dockerfile|apps/netbox/image|4.7.6-1|^apps/netbox/image/'
+          netbox|apps/netbox/image/Dockerfile|apps/netbox/image|4.7.6-2|^apps/netbox/image/'
           if [ "${{ github.event_name }}" = push ]; then
             changed=$(git diff --name-only HEAD^ HEAD)
             # a change to this workflow rebuilds everything
