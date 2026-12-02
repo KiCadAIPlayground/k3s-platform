@@ -199,7 +199,7 @@ model {
       }
       d2Playground = app 'D2 playground' {
         style { icon https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/d2.svg }
-        description 'd2.gedicke.dev (namespace d2-playground). Self-hosted D2 playground, behind Cloudflare Access pcb-team. Target state, runbook d2-playground.'
+        description 'd2.gedicke.dev (namespace d2-playground). Self-hosted D2 playground, behind Cloudflare Access pcb-team. Runbook d2-playground.'
       }
       kroki = app 'Kroki' {
         description 'kroki.gedicke.dev. Renders D2 and other diagram languages.'
