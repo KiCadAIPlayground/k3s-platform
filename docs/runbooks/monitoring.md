@@ -70,7 +70,7 @@ Check the real numbers after deployment: `kubectl top pods -n monitoring` and in
 
 ## 4. Owner steps (nothing here was done by the PR)
 
-1. **Entra app "Grafana (k3s)"**: Entra admin center > App registrations > New (single tenant), redirect URI type *Web* `https://grafana.gedicke.dev/login/azuread`; create a client secret; Enterprise application: "Assignment required" on. Add **app roles** (provisional names; the token claim `roles` is what Grafana maps): `grafana.admin`, `grafana.editor`, `grafana.viewer` (allowed member types: Users/Groups). Assign groups to roles (group-based assignment needs Entra P1, see [identity](identity.md)), e.g. `k3s-admins` -> `grafana.admin`, `pcb-team` -> `grafana.viewer`. No matching role = no login (`role_attribute_strict`). Guests: unassigned by default, as for the gateway.
+1. **Entra app "Grafana (k3s)"**: Entra admin center > App registrations > New (single tenant), redirect URI type *Web* `https://grafana.gedicke.dev/login/azuread`; create a client secret; Enterprise application: "Assignment required" on. Add **app roles** (provisional names; the token claim `roles` is what Grafana maps): `GrafanaAdmin`, `Admin`, `Editor`, `Viewer` (Grafana's own names; custom names are ignored by its azuread connector) (allowed member types: Users/Groups). Assign groups to roles (group-based assignment needs Entra P1, see [identity](identity.md)), e.g. `k3s-admins` -> `grafana.admin`, `pcb-team` -> `grafana.viewer`. No matching role = no login (`role_attribute_strict`). Guests: unassigned by default, as for the gateway.
 2. **OpenBao** (`secret/` KV v2; never paste values into chat):
    - `cluster/grafana/oidc`: `client_id`, `client_secret`, `tenant_id`
    - `cluster/grafana/admin`: `user` (e.g. `admin`), `password` (break-glass local admin)
@@ -134,7 +134,7 @@ Azure Monitor managed service for Prometheus stores the data (18 months retentio
 
 ## 7. Open questions for discussion
 1. Cloudflare Access (`allow-pcb-team`) in front of grafana.gedicke.dev as for the wiki, or Entra only (as Rancher)? With Entra only, the Grafana login page is public.
-2. Role names `grafana.admin|editor|viewer` (provisional) and which groups get which; should `pcb-team` see logs at all, or only metrics (Viewer sees Loki too; separate datasource permissions need Grafana Enterprise/RBAC)?
+2. Role names `GrafanaAdmin|Admin|Editor|Viewer` (Grafana maps these app role values itself; done 2026-12-02: GrafanaAdmin -> k3s-admins, Viewer -> pcb-team) and which groups get which; should `pcb-team` see logs at all, or only metrics (Viewer sees Loki too; separate datasource permissions need Grafana Enterprise/RBAC)?
 3. Long-term metrics: stay local, Thanos on Hetzner, Azure Monitor, or VictoriaMetrics? Only after one week of real sample-rate numbers.
 4. Alert receivers (mail, Teams webhook, ntfy) and which alerts matter on one node (disk, memory, pod crashloop, certificate/tunnel down).
 5. Log scope: all namespaces (default) or exclude noisy/sensitive ones (logseq desktop, openbao audit)? Loki has no per-stream access control.
