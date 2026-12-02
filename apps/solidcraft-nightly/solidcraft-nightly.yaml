@@ -45,8 +45,6 @@ kind: Ingress
 metadata:
   name: solidcraft-nightly
   namespace: solidcraft-nightly
-  annotations:
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
