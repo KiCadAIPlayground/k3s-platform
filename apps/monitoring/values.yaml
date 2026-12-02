@@ -152,11 +152,11 @@ grafana:
       auth_url: https://login.microsoftonline.com/$__env{GF_AZUREAD_TENANT_ID}/oauth2/v2.0/authorize
       token_url: https://login.microsoftonline.com/$__env{GF_AZUREAD_TENANT_ID}/oauth2/v2.0/token
       allowed_organizations: $__env{GF_AZUREAD_TENANT_ID}
-      # PROVISIONAL role names (docs/identity.md convention: app role values on the Entra app "Grafana (k3s)").
-      # No matching app role -> no login (strict).
-      role_attribute_path: "contains(roles[*], 'grafana.admin') && 'Admin' || contains(roles[*], 'grafana.editor') && 'Editor' || contains(roles[*], 'grafana.viewer') && 'Viewer'"
+      # Grafana's azuread connector ignores role_attribute_path: it maps the app role VALUES GrafanaAdmin / Admin /
+      # Editor / Viewer directly (pkg/login/social/connectors/azuread_oauth.go). Entra app "Grafana (k3s)":
+      # GrafanaAdmin -> k3s-admins (server admin), Viewer -> pcb-team. No matching app role -> no login (strict).
       role_attribute_strict: true
-      allow_assign_grafana_admin: false
+      allow_assign_grafana_admin: true # GrafanaAdmin role = Grafana server admin (owner decision: k3s-admins admin everywhere)
   additionalDataSources:
     - name: Loki
       type: loki
