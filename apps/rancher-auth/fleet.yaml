@@ -1,0 +1,7 @@
+# Fleet bundle: Rancher's Entra ID (AzureAD) login state that git can own. Rancher itself is installed by hand (apps/rancher).
+# Not here: the AuthConfig "azuread" (Rancher writes into it too); it is set once with kubectl, docs/runbooks/rancher.md.
+defaultNamespace: cattle-global-data
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+helm:
+  takeOwnership: true # the GlobalRoleBindings were first created with kubectl (2026-12-02)

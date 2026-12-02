@@ -7,7 +7,7 @@
 - [mcp-gateway](mcp-gateway.md): agentgateway, targets, Entra login
 - [dns](dns.md): hostnames from Ingress, tunnel controller, per-hostname cutover
 - [cnpg](cnpg.md): CloudNativePG, pgvector image, S3 backups
-- [partdb](partdb.md), [inventree](inventree.md), [code-server](code-server.md), [homarr](homarr.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
+- [rancher](rancher.md), [partdb](partdb.md), [inventree](inventree.md), [code-server](code-server.md), [homarr](homarr.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
 - [kicad](kicad.md): shared KiCad desktop, kicad-mcp, krt-mcp
 - [solidcraft](solidcraft.md): browser 3D CAD; [solidcraft-nightly](solidcraft-nightly.md): upstream nightly next to it
 - [d2-playground](d2-playground.md): browser D2 editor and renderer (d2.gedicke.dev)
