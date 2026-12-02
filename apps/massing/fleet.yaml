@@ -1,0 +1,8 @@
+# Fleet bundle: Massing (ibuilder/massing, browser IFC/BIM editor) at https://massing.gedicke.dev, behind Cloudflare
+# Access (pcb-team) plus Massing's own login (first registered user = admin). Upstream images, pinned by digest.
+# web (nginx + /api proxy), api (FastAPI/IfcOpenShell) + job worker in one pod on the burst pool, Postgres (CNPG),
+# S3 object storage (SeaweedFS, because MinIO's images are gone). Runbook: docs/runbooks/massing.md
+defaultNamespace: massing
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+  - name: k3s-platform-apps-cnpg # the Postgres Cluster in cnpg.yaml needs the operator CRDs
