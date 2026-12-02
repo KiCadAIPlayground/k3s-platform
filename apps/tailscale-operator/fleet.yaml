@@ -1,0 +1,31 @@
+# Fleet bundle: Tailscale Kubernetes operator. Only used for egress: Services in the cluster that point at tailnet
+# devices (first: the owner's Mac, apps/mcp-gateway/local-mcp.yaml). No Tailscale Ingress, no API server proxy.
+# OAuth client from OpenBao secret/cluster/tailscale/operator (client_id, client_secret), owner steps and ACL:
+# docs/runbooks/local-mcp-bridge.md
+defaultNamespace: tailscale
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+helm:
+  releaseName: tailscale-operator
+  repo: https://pkgs.tailscale.com/helmcharts
+  chart: tailscale-operator
+  version: 1.104.7
+  values:
+    # oauth block empty on purpose: the chart then mounts the Secret "operator-oauth", which the overlay's ExternalSecret creates
+    operatorConfig:
+      defaultTags: ["tag:k8s-operator"]
+      image:
+        tag: v1.104.7
+        digest: sha256:51ba104ff02afcc39f93189415c8b2f44fb6037e8592d626bfa52c3c8afc02f6
+      resources:
+        requests: {cpu: 10m, memory: 64Mi}
+        limits: {memory: 256Mi}
+    proxyConfig:
+      defaultTags: "tag:k8s" # a Service can override with the tailscale.com/tags annotation (mac-mcp does)
+      image:
+        tag: v1.104.7
+        digest: sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    ingressClass:
+      enabled: false
+kustomize:
+  dir: overlay

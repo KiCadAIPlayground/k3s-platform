@@ -22,3 +22,6 @@ path "secret/data/cluster/mcp/cloudflare" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/cloudflare" { capabilities = ["read", "list"] }
 path "secret/data/cluster/mcp/bitwarden" { capabilities = ["read"] }
 path "secret/metadata/cluster/mcp/bitwarden" { capabilities = ["read", "list"] }
+# local MCPs on the owner's Mac (supergateway API keys, docs/runbooks/local-mcp-bridge.md)
+path "secret/data/cluster/mcp/local-*" { capabilities = ["read"] }
+path "secret/metadata/cluster/mcp/local-*" { capabilities = ["read", "list"] }

@@ -8,6 +8,7 @@
 - [dns](dns.md): hostnames from Ingress, tunnel controller, per-hostname cutover
 - [cnpg](cnpg.md): CloudNativePG, pgvector image, S3 backups
 - [partdb](partdb.md), [code-server](code-server.md), [homarr](homarr.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
+- [local-mcp-bridge](local-mcp-bridge.md): MCP servers on the owner's Mac behind the gateway, over Tailscale (operator egress)
 - [kicad](kicad.md): shared KiCad desktop, kicad-mcp, krt-mcp
 - [solidcraft](solidcraft.md): browser 3D CAD; [solidcraft-nightly](solidcraft-nightly.md): upstream nightly next to it
 - [d2-playground](d2-playground.md): browser D2 editor and renderer (d2.gedicke.dev)

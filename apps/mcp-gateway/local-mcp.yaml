@@ -1,0 +1,19 @@
+# MCP servers that run on the owner's Mac, reached over Tailscale (docs/runbooks/local-mcp-bridge.md).
+# The Tailscale operator (apps/tailscale-operator) turns this Service into an egress proxy pod in ns tailscale and
+# rewrites externalName to that proxy; until the operator runs, "placeholder" does not resolve and the gateway
+# skips the target (FailOpen). On the Mac, scripts/local-mcp-bridge/install.sh serves one port per local MCP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mac-mcp
+  namespace: mcp
+  annotations:
+    # THE MAC: its full MagicDNS name. Change it here only (the gateway targets use the Service name).
+    tailscale.com/tailnet-fqdn: ohnoitsmacbook.taila8accf.ts.net
+    # own tag, so the tailnet ACL can allow exactly this proxy to the Mac's MCP ports
+    tailscale.com/tags: tag:k8s-mcp-egress
+spec:
+  type: ExternalName
+  externalName: placeholder # overwritten by the operator
+  ports: # one per local MCP; keep in sync with the ACL grant and the gateway targets
+    - {name: solidcraft, port: 8811, protocol: TCP}

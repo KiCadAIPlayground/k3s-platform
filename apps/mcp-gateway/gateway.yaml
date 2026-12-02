@@ -228,6 +228,21 @@ spec:
           port: 8000
           path: /mcp
           protocol: StreamableHTTP
+      # SolidCraft desktop MCP on the owner's Mac (supergateway, scripts/local-mcp-bridge), over Tailscale via the egress
+      # Service mac-mcp (apps/mcp-gateway/local-mcp.yaml). Acts with the Mac user's rights: owner role only.
+      # Offline whenever the Mac sleeps; FailOpen skips it then. Bearer = the Mac's key file, OpenBao secret/cluster/mcp/local-solidcraft.
+      - name: local-solidcraft
+        condition: '"mcp.admin" in jwt.roles'
+        static:
+          host: mac-mcp.mcp.svc.cluster.local
+          port: 8811
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: local-solidcraft-mcp-token
+                key: token
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
