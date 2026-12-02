@@ -43,6 +43,7 @@ spec:
     - apps/agentgateway-crds
     - apps/agentgateway
     - apps/mcp-gateway
+    - apps/rancher-auth
     - apps/mcp-rancher
     - apps/likec4
     # apps
