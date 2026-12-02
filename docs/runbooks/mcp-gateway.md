@@ -107,3 +107,13 @@ Upstream (`rancher/rancher-ai-mcp`) publishes images only to Rancher's private P
 2. Run the workflow `kicadai-image` (manual) with the upstream tag as input. It builds `ghcr.io/kicadaiplayground/rancher-ai-mcp:<tag>`.
 3. Check the ghcr package is public (the cluster pulls without a pull secret).
 4. Change the pinned tag in `apps/mcp-rancher/`, open a PR, merge. It is still alpha: read the release notes first and re-test tool listing as admin and as a plain team member.
+
+## Metrics, dashboard and the proxy UI
+- Prometheus scrapes the controller (ServiceMonitor `agentgateway`, :9092) and the proxy pods in ns `mcp` (PodMonitor
+  `agentgateway-proxy`, :15020) since `monitoring.enabled` in `apps/agentgateway/fleet.yaml`; the chart's Grafana dashboard
+  comes as ConfigMap `agentgateway-dashboard` (label `grafana_dashboard=1`). Useful series: `agentgateway_mcp_requests_total`,
+  `agentgateway_requests_total`, later `agentgateway_gen_ai_client_token_usage` for LLM routes.
+- Traces and access logs over OTLP need a collector + Tempo (not deployed); container logs already go to Loki.
+- The proxy's own UI lives on its admin port (loopback, no auth, also serves `/quitquitquit`), so it is never exposed:
+  `kubectl -n mcp port-forward deploy/mcp-gateway 15000` and open http://localhost:15000/ui (also `/config_dump`).
+  In Kubernetes mode the config comes from the controller, so treat the UI as a view; change config in Git.
