@@ -45,7 +45,6 @@ spec:
     - apps/likec4
     # apps
     - apps/partdb
-    - apps/dashy
     - apps/homarr
     - apps/netbox
     - apps/logseq

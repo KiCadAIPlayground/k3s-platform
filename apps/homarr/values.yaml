@@ -7,7 +7,7 @@ image:
   tag: "v2.14.0@sha256:742940b00ed13e8649ddfd81532ad8f4140ad413ed0591f464ff6e4f7ff3c276"
 env:
   TZ: Europe/Berlin
-  BASE_URL: https://homarr.gedicke.dev # TLS ends at Cloudflare; needed for secure cookies and origin checks
+  BASE_URL: https://home.gedicke.dev # TLS ends at Cloudflare; needed for secure cookies and origin checks
   # oidc = Entra; credentials = break-glass local admin (created in the onboarding wizard). Drop ",credentials" once SSO admin works.
   AUTH_PROVIDERS: "oidc,credentials"
   AUTH_OIDC_ISSUER: https://login.microsoftonline.com/e32ddde1-023a-4b9b-8224-04d7968fc9d1/v2.0
@@ -47,6 +47,6 @@ ingress:
   ingressClassName: cloudflare-tunnel
   annotations: {}
   hosts:
-    - host: homarr.gedicke.dev
+    - host: home.gedicke.dev # start page (was homarr.gedicke.dev; Dashy retired)
       paths:
         - path: /

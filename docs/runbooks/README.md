@@ -10,6 +10,7 @@
 - [partdb](partdb.md), [code-server](code-server.md), [homarr](homarr.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
 - [kicad](kicad.md): shared KiCad desktop, kicad-mcp, krt-mcp
 - [solidcraft](solidcraft.md): browser 3D CAD
+- [d2-playground](d2-playground.md): self-hosted D2 playground at d2.gedicke.dev (planned, runbook comes with its PR)
 - [cloudflare-access](cloudflare-access.md): who may open which hostname (OpenTofu)
 - [claude-runner](claude-runner.md): self-hosted Claude Code environment, egress proxy, owner steps, drain
 

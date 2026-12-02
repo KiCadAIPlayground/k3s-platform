@@ -20,6 +20,12 @@ Fleet (part of Rancher) deploys everything listed in [fleet/gitrepo.yaml](../../
 - Rotate the deploy key: generate a new key, add it on GitHub as read-only, update OpenBao `cluster/fleet/deploykey` (ESO syncs it), delete the old key on GitHub.
 - Offline checks before a PR: `scripts/verify.sh` (helm template of every chart, kustomize of every overlay, YAML parse, secret grep, `bash -n`).
 
+## GitRepo stalled: one failed chart download blocks everything
+Fleet renders all bundles of a commit before it updates any. One failed Helm chart download (seen: a GitHub 500 while fetching the cnpg chart) sets `Stalled=True` on the whole GitRepo and **no bundle updates**, even unrelated ones; a merge looks like it did nothing.
+- Check: `kubectl -n fleet-local get gitrepo k3s-platform -o yaml` (conditions, message names the chart), `kubectl -n fleet-local get bundles`.
+- Fix once the upstream is reachable again: bump `spec.forceSyncGeneration` on the GitRepo (the "Force a redeploy" command above, N+1). Fleet re-renders and the stall clears.
+- Not a repo problem: do not revert the merge. Check that the chart URL really works first.
+
 ## Fleet and Helm: lessons carried over
 - Fleet ignores plain YAML next to a Helm chart. Extra objects (ExternalSecrets, the CNPG `Cluster`) go in an `overlay/` directory referenced by `kustomize.dir`; Fleet applies the overlay on top of the rendered chart.
 - A StatefulSet whose `volumeClaimTemplates` change is rejected (immutable). Delete only the StatefulSet and keep its pods and PVCs: `kubectl -n <ns> delete statefulset <name> --cascade=orphan`, then let Fleet recreate it.

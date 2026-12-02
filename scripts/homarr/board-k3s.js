@@ -7,34 +7,42 @@ const db = new D(process.env.DB_URL || "/appdata/db.sqlite");
 db.pragma("busy_timeout = 10000");
 db.pragma("foreign_keys = ON");
 
-const ICON = (n) => `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/${n}.svg`;
+// icon: a dashboard-icons name, or a full URL where dashboard-icons has none (simple-icons, GitHub avatars)
+const ICON = (n) => n.startsWith("http") ? n : `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/${n}.svg`;
+const SI = (n) => `https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${n}.svg`;
 // [id, name, description, icon, href]
 const GROUPS = [
   ["Platform", [
     ["rancher", "Rancher", "Cluster management", "rancher", "https://rancher.gedicke.dev"],
     ["openbao", "OpenBao", "Secrets", "openbao", "https://openbao.gedicke.dev"],
     ["grafana", "Grafana", "Metrics and logs", "grafana", "https://grafana.gedicke.dev"],
-    ["homarr", "Homarr", "This dashboard", "homarr", "https://homarr.gedicke.dev"],
+    ["homarr", "Homarr", "This dashboard", "homarr", "https://home.gedicke.dev"],
   ]],
   ["Docs", [
     ["wikijs", "Wiki.js", "Documentation wiki", "wikijs", "https://docs.gedicke.dev"],
     ["site", "Docs site", "MkDocs site", "mkdocs", "https://site.gedicke.dev"],
     ["architecture", "Architecture", "LikeC4 models", "diagrams-net", "https://architecture.gedicke.dev"],
     ["landscape", "Landscape", "Platform landscape", "kubernetes", "https://landscape.gedicke.dev"],
-    ["kroki", "Kroki", "Diagram rendering", "excalidraw", "https://kroki.gedicke.dev"],
+    ["zensical", "Zensical site", "Docs site (Zensical)", "https://github.com/zensical.png", "https://zensical.gedicke.dev"],
+    ["kroki", "Kroki", "Diagram rendering", "https://github.com/yuzutech.png", "https://kroki.gedicke.dev"],
+    ["d2", "D2 playground", "Write and render D2 diagrams", "https://github.com/terrastruct.png", "https://d2.gedicke.dev"],
   ]],
   ["Tools", [
-    ["kicad", "KiCad", "Shared KiCad desktop", "freecad", "https://kicad.gedicke.dev"],
+    ["kicad", "KiCad", "Shared KiCad desktop", SI("kicad"), "https://kicad.gedicke.dev"],
+    ["solidcraft", "SolidCraft", "3D CAD in the browser", "https://github.com/tangency-labs.png", "https://solidcraft.gedicke.dev"],
     ["code", "code-server", "VS Code in the browser", "vscode", "https://code.gedicke.dev"],
     ["partdb", "Part-DB", "Parts inventory", "part-db", "https://partdb.gedicke.dev"],
     ["netbox", "NetBox", "Infrastructure inventory", "netbox", "https://netbox.gedicke.dev"],
-    ["logseq", "Logseq", "Notes", "logseq", "https://logseq.gedicke.dev"],
+    ["logseq", "Logseq", "Notes (desktop)", "logseq", "https://logseq.gedicke.dev"],
+    ["notes", "Logseq web", "Notes (web app)", "logseq", "https://notes.gedicke.dev"],
+    ["pcm", "KiCad PCM", "Team KiCad plugin repository", SI("kicad"), "https://pcm.gedicke.dev"],
   ]],
   ["External", [
-    ["github", "GitHub", "KiCadAIPlayground org", "github", "https://github.com/KiCadAIPlayground"],
+    ["github", "GitHub", "KiCadAIPlayground org", SI("github"), "https://github.com/KiCadAIPlayground"],
     ["claude", "Claude", "Claude Code on the web", "claude-ai", "https://claude.ai/code"],
     ["hetzner", "Hetzner Console", "Cloud console", "hetzner", "https://console.hetzner.com"],
     ["cloudflare", "Cloudflare", "DNS and tunnels", "cloudflare", "https://dash.cloudflare.com"],
+    ["apicenter", "API Center", "Azure API Center portal", "microsoft-azure", "https://apic-k3s.portal.swedencentral.azure-apicenter.ms"],
   ]],
 ];
 

@@ -22,10 +22,22 @@ Bump the image tags (and digests) in `apps/kicad/kicad.yaml` and `krt-mcp.yaml`;
 - No pod for a long time: a burst node must be created (about 1 to 2 minutes). `kubectl -n kicad describe pod` and the autoscaler logs show it.
 - A gateway target has no tools: `kubectl -n kicad get pods`, then the sidecar or `krt-mcp` logs. The gateway fails open, so the other targets keep working.
 
+## Pickups and the GitHub App
+`krt-mcp` clones the template, `Test-KiCAD` and `kicad-library` (`KRT_PICKUP_EXTRA="Test-KiCAD,kicad-library"` in `apps/kicad/krt-mcp.yaml`) using the GitHub App `k3s-pcb`. **The App is still not installed on the org `KiCadAIPlayground`, so pickups fail with 404** until the owner installs it (org Settings, GitHub Apps; all repos or the project repos plus `kicad-library`).
+
+## Project repos
+- Template `KiCadAIPlayground/kicad-project-template`: board profiles, `hardware/tools/partdb.py` (`add`, `footprint`, `datasheets`) and `.claude/settings.json`, which now enables the `pcb-team` plugin instead of five project skills.
+- `KiCadAIPlayground/pp-hardware`: PedalPirat boards, 11 boards made from the template. Symbols are linked `Part-DB:<part>` and each board has a Part-DB project.
+
+## Claude skill `pcb-design`
+Plugin `pcb-team` 0.3.0 (repo `KiCadAIPlayground/claude-plugins`) ships the skill `pcb-design`: the whole board workflow from requirement to JLCPCB order, Part-DB first (LCSC provider), Octopart as the fallback. The sourcing skills of the `kicad-happy` fork (bom, digikey, mouser, lcsc, element14, jlcpcb, pcbway) are switched off for the model (`disable-model-invocation`), so Claude does not pick them over Part-DB.
+
 ## Libraries (Part-DB + team library)
 - `Part-DB` (HTTP library, global sym-lib-table): every team part, with fields (Part-DB ID, MPN, LCSC SPN). Projects made
   from the template place their symbols from it (lib_id `Part-DB:<part>`), so *Update symbols from library* pulls from Part-DB.
 - `KiCadAIPlayground` (global sym- and fp-lib-table): the team library [kicad-library](https://github.com/KiCadAIPlayground/kicad-library)
   with our own symbols, footprints and 3D models, under the path variable `KICAD_TEAM_LIB=/config/projects/kicad-library`.
   The krt-mcp pickup clones it (`KRT_PICKUP_EXTRA`), so it needs the GitHub App `k3s-pcb` on the org, like the project repos.
+- The repo is private; install it on a desktop with its `install.sh`. In the browser KiCad the desktop gets `KICAD_TEAM_LIB` as container env and the global lib-table entries from the init container.
+- Part-DB lists the same footprints and symbols for autocomplete ([partdb](partdb.md)).
 - Both entries are written by the `kicad-settings` init container on every start (idempotent).

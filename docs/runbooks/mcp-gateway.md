@@ -16,7 +16,7 @@
 | `logseq` | mcp-logseq next to the Logseq desktop (`logseq-mcp.logseq.svc:3336`), owner roles only (`mcp.logseq`, `mcp.admin`), see [logseq](logseq.md) | bearer in the `logseq-mcp-token` Secret |
 | `cloudflare` | Cloudflare's hosted MCP (`mcp.cloudflare.com/mcp`), roles `mcp.cloudflare` / `mcp.admin` | scoped Cloudflare API token, `secret/cluster/mcp/cloudflare` |
 | `bitwarden` | `@bitwarden/mcp-server` behind supergateway in ns `mcp` (`apps/mcp-gateway/bitwarden.yaml`), roles `mcp.bitwarden` / `mcp.admin`. Uses a **dedicated Bitwarden account** on vault.bitwarden.eu, meant for a **dedicated** account; **for now it is the owner's own account** (temporary, swap in a dedicated one). Set `replicas: 0` to switch it off | `secret/cluster/mcp/bitwarden` (client_id, client_secret, master_password; pasted in the OpenBao UI). No bearer: a NetworkPolicy admits only the gateway pod |
-| `rancher` | rancher-ai-mcp v1.2.0-alpha.6 in ns `mcp` (`apps/mcp-rancher/`), only role `mcp.admin` (`k3s-admins`) | owner's Rancher API key, `RANCHER_URL=https://rancher.cattle-system`, `secret/cluster/mcp/rancher` |
+| `rancher` | rancher-ai-mcp v1.2.0-alpha.6 in ns `mcp` (`apps/mcp-rancher/`), only role `mcp.admin` (`k3s-admins`) | Rancher API key (legacy token `rancher-mcp-<date>`, local admin, 90 days), `RANCHER_URL=https://rancher.cattle-system`, `secret/cluster/mcp/rancher`; see "Rancher key" below |
 
 Upstream tokens are synced by ExternalSecrets: `apps/mcp-gateway/secrets.yaml` (wiki, partdb, github) and `apps/mcp-rancher` (rancher). Writes through the gateway are attributed to the bot or token owner, not to the caller. The MCP backend uses `failureMode: FailOpen`: if one target is down, the others still work.
 
@@ -95,6 +95,11 @@ Add a target to `AgentgatewayBackend/mcp-backend` in `gateway.yaml`. The backend
 3. On the target in `mcp-backend`, set `static.policies.auth.secretRef: {name: <secret>, key: <key>}` and, if the server wants a header other than `Authorization: Bearer`, `location.header.name` (`rancher`: `R_token`). See the `rancher` target in `apps/mcp-gateway/gateway.yaml`.
 4. Add a per-target `condition` if only some callers should see it. For a new `apps/mcp-<name>` bundle add its path to `fleet/gitrepo.yaml`; ExternalSecrets for a plain upstream token can go in `apps/mcp-gateway/secrets.yaml`.
 5. PR, merge, Fleet deploys. Check with `kubectl -n mcp get pods` and a `tools/list` as a permitted and a non-permitted user.
+
+### rancher-mcp: the Rancher key and the `R_token` header
+- agentgateway sends a secret as `<prefix><token>` and the default prefix is `Bearer `. rancher-mcp wants the bare API key in `R_token`, so the target sets `prefix: " "` (one space). The CRD rejects an empty prefix, and Go's HTTP server trims the leading space. This is a shortcut (comment in `gateway.yaml`): if it breaks, strip `Bearer ` in our rancher-ai-mcp fork (`internal/middleware/oauth.go`) instead.
+- The key is a Rancher legacy token named `rancher-mcp-<date>`, user local admin, TTL 90 days (current one expires about 2027-03-01). It lives in OpenBao `secret/cluster/mcp/rancher`; ESO syncs it to the Secret `mcp/rancher-mcp-token`.
+- Rotate: create a new API key in Rancher (account menu, API Keys), write it to `secret/cluster/mcp/rancher` (from a mode-600 file, never in chat), then **restart `deploy/rancher-mcp` in ns `mcp`** (`kubectl -n mcp rollout restart deploy/rancher-mcp`). The gateway keeps upstream sessions open, so without the restart it keeps using the old key. Delete the old key in Rancher afterwards. Also in [tokens](tokens.md) (#26).
 
 ### rancher-mcp: bump the image
 Upstream (`rancher/rancher-ai-mcp`) publishes images only to Rancher's private Prime registry, so we build from our fork.
