@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create (or reuse) an Entra app registration for one cluster app, idempotently. Dry run by default; --apply executes.
-#   scripts/entra-app.sh --name "NetBox (k3s)" --redirect https://netbox.gedicke.dev/oauth/complete/azuread-tenant-oauth2/ \
+#   scripts/entra-app.sh --name "NetBox (k3s)" --redirect https://netbox.gedicke.dev/oauth/complete/azuread-v2-tenant-oauth2/ \
 #     --bao cluster/netbox/oidc [--role netbox.admin=k3s-admins] [--role netbox.user=pcb-team] [--apply]
 # Does: app registration (single tenant, web redirect), app roles (added, never removed), enterprise app with
 # "assignment required", group -> role assignments, and a NEW client secret (12 months) written straight to OpenBao
