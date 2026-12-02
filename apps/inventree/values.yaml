@@ -28,8 +28,6 @@ env:
 ingress:
   web:
     className: cloudflare-tunnel
-    annotations:
-      cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
     hosts:
       - host: inventree.gedicke.dev
         paths: [{path: /}]
