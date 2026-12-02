@@ -9,7 +9,7 @@
 - [cnpg](cnpg.md): CloudNativePG, pgvector image, S3 backups
 - [partdb](partdb.md), [code-server](code-server.md), [homarr](homarr.md), [netbox](netbox.md) (also the "add an app" walkthrough), [logseq](logseq.md), [monitoring](monitoring.md)
 - [kicad](kicad.md): shared KiCad desktop, kicad-mcp, krt-mcp
-- [solidcraft](solidcraft.md): browser 3D CAD
+- [solidcraft](solidcraft.md): browser 3D CAD; [solidcraft-nightly](solidcraft-nightly.md): upstream nightly next to it
 - [d2-playground](d2-playground.md): browser D2 editor and renderer (d2.gedicke.dev)
 - [massing](massing.md): browser IFC/BIM editor (massing.gedicke.dev), Postgres + SeaweedFS S3
 - [cloudflare-access](cloudflare-access.md): who may open which hostname (OpenTofu)

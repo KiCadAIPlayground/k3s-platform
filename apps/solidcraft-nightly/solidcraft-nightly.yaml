@@ -1,0 +1,136 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: solidcraft-nightly}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: solidcraft-nightly, namespace: solidcraft-nightly}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: solidcraft-nightly}}
+  template:
+    metadata:
+      labels: {app: solidcraft-nightly}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          # EXCEPTION to the digest-pin rule: this instance exists to track upstream's newest nightly, so it runs the
+          # moving :nightly tag (built daily by .github/workflows/solidcraft-nightly.yml) with pullPolicy Always, and the
+          # CronJob below restarts it daily to pull the new build. Stable stays digest-pinned in apps/solidcraft.
+          image: ghcr.io/kicadaiplayground/solidcraft-nightly:nightly
+          imagePullPolicy: Always
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /, port: http}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi} # serves static files only, the CAD runs in the browser
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: solidcraft-nightly, namespace: solidcraft-nightly}
+spec:
+  type: ClusterIP
+  selector: {app: solidcraft-nightly}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: solidcraft-nightly
+  namespace: solidcraft-nightly
+  annotations:
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: solidcraft-nightly.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: solidcraft-nightly, port: {name: http}}}}
+---
+# Ingress only from the tunnel connector pods; no egress needed (static files).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: solidcraft-nightly, namespace: solidcraft-nightly}
+spec:
+  podSelector: {matchLabels: {app: solidcraft-nightly}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 8080}]
+  egress: []
+---
+# Daily restart so the pod pulls the newest :nightly. The ServiceAccount may only get and patch this one Deployment
+# (kubectl rollout restart reads the object, then patches the pod template's restartedAt annotation).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: nightly-restart, namespace: solidcraft-nightly}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: nightly-restart, namespace: solidcraft-nightly}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [solidcraft-nightly]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: nightly-restart, namespace: solidcraft-nightly}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: nightly-restart}
+subjects: [{kind: ServiceAccount, name: nightly-restart, namespace: solidcraft-nightly}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: nightly-restart, namespace: solidcraft-nightly}
+spec:
+  schedule: "30 8 * * *" # two hours after the 06:30 UTC build starts
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels: {app: nightly-restart}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: nightly-restart
+          securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: kubectl
+              image: registry.k8s.io/kubectl:v1.36.7@sha256:3f2cf571aa96e47b5df0c4770aef92322e9c6542ca8c3c412a5cb6c108a24ecc
+              args: [rollout, restart, deployment/solidcraft-nightly]
+              env:
+                - {name: HOME, value: /tmp} # kubectl's discovery cache
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: tmp, emptyDir: {}}
+---
+# The restart job: no ingress; egress to the API server only (node network, 6443/443; in-cluster config needs no DNS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: nightly-restart, namespace: solidcraft-nightly}
+spec:
+  podSelector: {matchLabels: {app: nightly-restart}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{ipBlock: {cidr: 10.0.0.0/8}}]
+      ports: [{port: 6443}, {port: 443}]
