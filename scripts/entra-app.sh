@@ -2,25 +2,28 @@
 # Create (or reuse) an Entra app registration for one cluster app, idempotently. Dry run by default; --apply executes.
 #   scripts/entra-app.sh --name "NetBox (k3s)" --redirect https://netbox.gedicke.dev/oauth/complete/azuread-v2-tenant-oauth2/ \
 #     --bao cluster/netbox/oidc [--role netbox.admin=k3s-admins] [--role netbox.user=pcb-team] [--apply]
+#   --secret-file <path> instead of --bao: the new secret goes to a mode-600 file on this Mac (for apps configured in their own UI,
+#   e.g. Rancher, or while no OpenBao write login exists); pbcopy < <path> to paste it, delete the file afterwards.
 # Does: app registration (single tenant, web redirect), app roles (added, never removed), enterprise app with
 # "assignment required", group -> role assignments, and a NEW client secret (12 months) written straight to OpenBao
 # (client_id, client_secret, tenant_id) via stdin. The secret is never printed. A secret is only minted when the
 # OpenBao path has no client_secret yet (use --rotate to add a new one; old ones expire on their own).
 # Needs: az (signed in), jq, bao with BAO_ADDR + a token that may write the path (owner login or claude-operator).
 set -euo pipefail
-name="" redirect="" bao_path="" apply=0 rotate=0; roles=()
+name="" redirect="" bao_path="" secret_file="" apply=0 rotate=0; roles=()
 while [ $# -gt 0 ]; do
   case $1 in
     --name) name=$2; shift 2 ;;
     --redirect) redirect=$2; shift 2 ;;
     --bao) bao_path=$2; shift 2 ;;
+    --secret-file) secret_file=$2; shift 2 ;;
     --role) roles+=("$2"); shift 2 ;;
     --apply) apply=1; shift ;;
     --rotate) rotate=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[ -n "$name" ] && [ -n "$redirect" ] && [ -n "$bao_path" ] || { sed -n '2,10p' "$0" >&2; exit 2; }
+[ -n "$name" ] && [ -n "$redirect" ] && [ -n "$bao_path$secret_file" ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 for r in "${roles[@]:-}"; do [ -z "$r" ] || [[ $r =~ ^[a-z0-9.]+=[A-Za-z0-9._\ -]+$ ]] || { echo "bad --role '$r' (value=GroupName)" >&2; exit 2; }; done
 run() { if [ $apply = 1 ]; then "$@"; else echo "  [dry-run] $*" | cut -c1-200; fi; }
 tenant=$(az account show --query tenantId -o tsv)
@@ -67,6 +70,17 @@ if [ "$appid" != "<new>" ]; then
     run az rest --method POST --url "https://graph.microsoft.com/v1.0/servicePrincipals/$sp/appRoleAssignedTo" \
       --headers Content-Type=application/json --body "{\"principalId\":\"$gids\",\"resourceId\":\"$sp\",\"appRoleId\":\"$rid\"}" -o none
   done
+fi
+
+if [ -n "$secret_file" ]; then # client secret -> local 600 file (only if the file does not exist yet, or --rotate)
+  if [ -s "$secret_file" ] && [ $rotate = 0 ]; then echo "$secret_file exists: not minting a new secret (--rotate to force)"; exit 0; fi
+  if [ $apply = 1 ] && [ "$appid" != "<new>" ]; then
+    (umask 077; az ad app credential reset --id "$appid" --append --display-name "k3s $(date +%F)" --years 1 --query password -o tsv > "$secret_file")
+    echo "client secret (12 months) written to $secret_file (600). client_id=$appid tenant_id=$tenant"
+  else
+    echo "  [dry-run] new client secret (12 months) -> $secret_file"
+  fi
+  exit 0
 fi
 
 # client secret -> OpenBao (only if none stored yet, or --rotate)
