@@ -58,6 +58,18 @@ extraConfig:
         - {key: oidc.yaml, path: oidc.yaml}
   - values:
       SOCIAL_AUTH_REDIRECT_IS_HTTPS: true # behind Cloudflare the pod only sees http
+      # TEMPORARY (SSO debugging 2026-12-02): surface the social-auth exception instead of NetBox's generic
+      # "Single sign-on failed" message, and log it. Revert both once SSO works.
+      SOCIAL_AUTH_RAISE_EXCEPTIONS: true
+      LOGGING:
+        version: 1
+        disable_existing_loggers: false
+        handlers:
+          console: {class: logging.StreamHandler}
+        loggers:
+          django.request: {handlers: [console], level: ERROR}
+          social: {handlers: [console], level: DEBUG}
+          netbox.auth: {handlers: [console], level: DEBUG}
 # Bitnami subcharts are off: Bitnami only publishes unpinned `latest` now and the bitnamilegacy images get no
 # security updates. Postgres is a CloudNativePG Cluster (overlay/cnpg.yaml, operator in apps/cnpg); Valkey is a plain
 # official image in overlay/datastores.yaml.
