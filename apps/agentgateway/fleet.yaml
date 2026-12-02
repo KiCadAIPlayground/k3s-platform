@@ -8,5 +8,12 @@ helm:
     resources: # controller; the chart default has a request but no limit
       requests: {cpu: 100m, memory: 128Mi}
       limits: {memory: 256Mi}
+    # Metrics into kube-prometheus-stack (it selects monitors in all namespaces): controller ServiceMonitor (:9092),
+    # PodMonitor for the proxy pods (:15020) - our proxy runs in ns mcp, not the release namespace - and the
+    # agentgateway Grafana dashboard (ConfigMap with grafana_dashboard=1, Grafana's sidecar watches all namespaces).
+    monitoring:
+      enabled: true
+      proxy:
+        namespaceSelector: {matchNames: [mcp]}
 dependsOn:
   - name: k3s-platform-apps-agentgateway-crds
