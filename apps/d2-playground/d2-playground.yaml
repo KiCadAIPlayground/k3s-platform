@@ -43,8 +43,7 @@ kind: Ingress
 metadata:
   name: d2-playground
   namespace: d2-playground
-  # new hostname: DNS stays off until the owner OKs the cutover (then add d2-playground/d2-playground to scripts/ingress-cutover-done.txt and drop this)
-  annotations: {cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"}
+  annotations: {}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:

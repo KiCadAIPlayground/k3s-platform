@@ -37,6 +37,7 @@ spec:
     - apps/architecture
     - apps/landscape
     - apps/solidcraft
+    - apps/d2-playground
     # MCP gateway
     - apps/agentgateway-crds
     - apps/agentgateway
