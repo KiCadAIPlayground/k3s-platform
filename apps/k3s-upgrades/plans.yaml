@@ -1,17 +1,19 @@
-# Follow the k3s v1.36 channel: patch releases only (1.36.x). Never 1.37 on its own: Rancher 2.15.3 certifies k3s up to 1.36.
-# Minor upgrade = change the channel URL in a PR after checking the Rancher support matrix.
-# The image tag comes from the channel (rancher/k3s-upgrade:<version>), so it cannot be digest-pinned here.
+# k3s version for both Plans: bump it here (patch releases of 1.36 only; Rancher 2.15.3 certifies k3s up to 1.36).
+# Not `channel:`: the controller would fetch https://update.k3s.io itself, but its image has no CA certificates and
+# SELinux (AlmaLinux) blocks the host's /etc/pki it mounts, so channel lookups fail with x509 errors.
+# Newest 1.36 patch: curl -s https://update.k3s.io/v1-release/channels | jq -r '.data[] | select(.id=="v1.36").latest'
+# The image tag follows the version (rancher/k3s-upgrade:<version>), so it is not digest-pinned here.
 # Do not run `hetzner-k3s upgrade` on this cluster: it creates its own k3s-server/k3s-agent Plans that would race these.
 # Window: nights, Europe/Berlin. The single master restarts k3s in place (cordon, no drain): the API is gone ~1 minute,
 # workloads keep running.
 apiVersion: upgrade.cattle.io/v1
 kind: Plan
 metadata:
-  name: k3s-server-channel
+  name: k3s-server-gitops
   namespace: system-upgrade
   labels: {k3s-upgrade: server}
 spec:
-  channel: https://update.k3s.io/v1-release/channels/v1.36
+  version: v1.36.6+k3s1
   concurrency: 1
   cordon: true
   nodeSelector:
@@ -28,11 +30,11 @@ spec:
 apiVersion: upgrade.cattle.io/v1
 kind: Plan
 metadata:
-  name: k3s-agent-channel
+  name: k3s-agent-gitops
   namespace: system-upgrade
   labels: {k3s-upgrade: agent}
 spec:
-  channel: https://update.k3s.io/v1-release/channels/v1.36
+  version: v1.36.6+k3s1
   concurrency: 1
   drain:
     force: true
@@ -49,6 +51,6 @@ spec:
   window: {days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday], startTime: "02:00", endTime: "05:00", timeZone: Europe/Berlin}
   prepare:
     image: rancher/k3s-upgrade
-    args: [prepare, k3s-server-channel]
+    args: [prepare, k3s-server-gitops]
   upgrade:
     image: rancher/k3s-upgrade
