@@ -1,0 +1,104 @@
+# App databases on the shared platform-db: one database + login role per app (role in platform-db.yaml managed.roles).
+# Add an app: Password + ExternalSecret + Database below, a managed role, and the app's namespace in the store's conditions.
+# Passwords: generated once in-cluster (refreshInterval 0 = never rotated), no OpenBao round trip.
+# shortcut: passwords live only in k8s Secrets; to rotate, delete the Secret (ESO regenerates, CNPG resets the role, apps restart via reloader).
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata: {name: app-db-password, namespace: platform-db}
+spec: {length: 40, digits: 10, symbols: 0, allowRepeat: true} # no symbols: the passwords go into connection URLs unescaped
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: platform-db-partdb, namespace: platform-db}
+spec:
+  refreshInterval: "0"
+  target:
+    name: platform-db-partdb
+    template:
+      type: kubernetes.io/basic-auth
+      metadata: {labels: {cnpg.io/reload: "true"}}
+      data: {username: partdb, password: "{{ .password }}"}
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: app-db-password}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: platform-db-inventree, namespace: platform-db}
+spec:
+  refreshInterval: "0"
+  target:
+    name: platform-db-inventree
+    template:
+      type: kubernetes.io/basic-auth
+      metadata: {labels: {cnpg.io/reload: "true"}}
+      data: {username: inventree, password: "{{ .password }}"}
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: app-db-password}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: {name: platform-db-partdb, namespace: platform-db}
+spec:
+  name: partdb
+  owner: partdb
+  cluster: {name: platform-db}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: {name: platform-db-inventree, namespace: platform-db}
+spec:
+  name: inventree
+  owner: inventree
+  cluster: {name: platform-db}
+---
+# Store that lets the app namespaces copy their own DB credentials out of platform-db (read-only, named Secrets only).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: eso-app-db-reader, namespace: platform-db}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: eso-app-db-reader, namespace: platform-db}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [platform-db-partdb, platform-db-inventree]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: eso-app-db-reader, namespace: platform-db}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: eso-app-db-reader}
+subjects: [{kind: ServiceAccount, name: eso-app-db-reader, namespace: platform-db}]
+---
+# ESO validates a kubernetes store with a SelfSubjectRulesReview.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: eso-app-db-reader-review}
+rules:
+  - apiGroups: [authorization.k8s.io]
+    resources: [selfsubjectrulesreviews]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: eso-app-db-reader-review}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: eso-app-db-reader-review}
+subjects: [{kind: ServiceAccount, name: eso-app-db-reader, namespace: platform-db}]
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata: {name: platform-db}
+spec:
+  conditions:
+    # shortcut: one store for all app namespaces, so partdb could read inventree's password too; split per app if a less trusted app joins.
+    - namespaces: [partdb, inventree]
+  provider:
+    kubernetes:
+      remoteNamespace: platform-db
+      server:
+        caProvider: {type: ConfigMap, name: kube-root-ca.crt, key: ca.crt, namespace: platform-db}
+      auth:
+        serviceAccount: {name: eso-app-db-reader, namespace: platform-db}

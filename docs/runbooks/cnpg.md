@@ -51,3 +51,17 @@ mounted via ImageVolume) and `vector` (pgvector, part of the standard image).
   resource together (the image must contain that version).
 - Connect for a quick look: `kubectl -n platform-db exec -it platform-db-1 -- psql platform` then `\dx`.
 - Backups: same as the app clusters (off until the S3 bucket exists, see above).
+
+### App databases on platform-db
+
+`apps/platform-db/platform-db-apps.yaml`: one database plus login role per app, currently `partdb` and `inventree`.
+Passwords come from an ESO Password generator (generated once, never rotated by themselves) into Secrets
+`platform-db-<app>` (basic-auth, `cnpg.io/reload`), which the roles in `platform-db.yaml` (`managed.roles`) use. Apps copy
+their password with an ExternalSecret against the ClusterSecretStore `platform-db` (allowed namespaces: `partdb`,
+`inventree`; one shared store, so each app namespace could read the others' passwords).
+
+- Add an app: a role in `managed.roles`, an ExternalSecret and a `Database` in `platform-db-apps.yaml`, its Secret name in
+  the Role `eso-app-db-reader`, its namespace in the store's `conditions`.
+- Rotate a password: delete `platform-db-<app>`; ESO generates a new one, CNPG updates the role, the app's ExternalSecret
+  picks it up within an hour (or annotate it `force-sync`), then restart the app.
+- Connection: `platform-db-rw.platform-db.svc.cluster.local:5432`, database and user = the app name.

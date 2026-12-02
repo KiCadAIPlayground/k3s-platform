@@ -47,6 +47,7 @@ spec:
     - apps/likec4
     # apps
     - apps/partdb
+    - apps/inventree
     - apps/homarr
     - apps/netbox
     - apps/logseq

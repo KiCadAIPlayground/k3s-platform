@@ -1,0 +1,15 @@
+# Fleet bundle: InvenTree (inventory/PLM) at https://inventree.gedicke.dev, official chart inventree/helm-charts.
+# Database `inventree` on the shared platform-db (apps/platform-db/platform-db-apps.yaml). Runbook: docs/runbooks/inventree.md
+defaultNamespace: inventree
+helm:
+  releaseName: inventree
+  repo: https://inventree.github.io/helm-charts
+  chart: inventree
+  version: 0.4.43
+  valuesFiles:
+    - values.yaml
+kustomize:
+  dir: overlay
+dependsOn:
+  - name: k3s-platform-apps-external-secrets
+  - name: k3s-platform-apps-platform-db # role, database and the platform-db store
