@@ -9,8 +9,11 @@ ingress:
   hosts:
     - host: netbox.gedicke.dev
       paths: [/]
-image:
-  tag: v4.7.6 # pinned explicitly; the chart default is appVersion
+image: # our image = official NetBox v4.7.6 + plugins (apps/netbox/image/Dockerfile)
+  registry: ghcr.io
+  repository: kicadaiplayground/netbox
+  tag: 4.7.6-1@sha256:8322ce55f56ef4b16cd7e480c0ade227dd53a4e38ee2d3dce537a7d48f7d30ef # tag@digest, chart renders registry/repository:tag
+plugins: [netbox_floorplan] # floor plans per site/location (netbox-community/netbox-floorplan-plugin 0.10.0)
 replicaCount: 1
 resources:
   requests: {cpu: 100m, memory: 1Gi}
