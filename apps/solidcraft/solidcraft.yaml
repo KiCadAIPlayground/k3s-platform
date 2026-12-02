@@ -17,7 +17,7 @@ spec:
       containers:
         - name: nginx
           # upstream packaging/docker/Dockerfile (nginx-unprivileged, read-only root fs). Bump tag + digest per release.
-          image: ghcr.io/tangency-labs/solidcraft-web:0.53.0@sha256:083276f58295bc2c435ad4e47a66ed0c53061108a15c923d3912026360c76428
+          image: ghcr.io/tangency-labs/solidcraft-web:0.54.0@sha256:c111107788e12fe071dcabe89563b73564216f39bf30a3f99621fbbabbd65dda
           ports: [{name: http, containerPort: 8080}]
           readinessProbe: {httpGet: {path: /, port: http}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
