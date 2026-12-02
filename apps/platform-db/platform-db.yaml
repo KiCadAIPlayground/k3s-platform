@@ -32,6 +32,12 @@ spec:
       - name: timescaledb-oss
         image:
           reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-18-trixie@sha256:724fdbe39a7cd4a18862ccc316ecc442c079ac4e6daff8a32556948f15904c49
+  # App roles (one database each, below). Passwords are generated in-cluster (platform-db-apps.yaml), apps read them
+  # through the ClusterSecretStore platform-db.
+  managed:
+    roles:
+      - {name: partdb, ensure: present, login: true, passwordSecret: {name: platform-db-partdb}}
+      - {name: inventree, ensure: present, login: true, passwordSecret: {name: platform-db-inventree}}
   resources:
     requests: {cpu: 100m, memory: 512Mi}
     limits: {memory: 1Gi}

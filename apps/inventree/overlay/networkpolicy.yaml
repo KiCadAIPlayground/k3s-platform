@@ -1,0 +1,18 @@
+# Server pod: only the tunnel connector, only the nginx proxy port. Worker: no ingress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: inventree-server, namespace: inventree}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: inventree}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 80}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: inventree-worker, namespace: inventree}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: inventree-worker}}
+  policyTypes: [Ingress]
+  ingress: []

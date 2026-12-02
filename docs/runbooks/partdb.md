@@ -63,6 +63,15 @@ Always run them as `www-data`. Run as root, they stop at a prompt and can leave 
 ## Backup
 SQLite: `kubectl -n partdb exec partdb-0 -c part-db -- cat /var/www/html/var/db/app.db > ~/Backups/partdb/app-$(date +%Y%m%d-%H%M).db` (chmod 600). The first one was taken 2026-11-24, before SAML.
 
+### Move to platform-db (PostgreSQL)
+
+Part-DB still runs on SQLite (`var/db/app.db`). Database `partdb` and Secret `partdb-db` exist on platform-db for the switch:
+1. Backup as above, then `php bin/console partdb:maintenance-mode --enable "Moving to PostgreSQL"` (as www-data).
+2. In the pod: `DATABASE_URL=<postgres url> php bin/console partdb:migrations:convert-db-platform "sqlite:///%kernel.project_dir%/var/db/app.db"`
+   (the converter copies everything from the given source URL into the configured database).
+3. PR: `DATABASE_URL` in `values.yaml` extraVars to `postgresql://partdb:$(DB_PASSWORD)@platform-db-rw.platform-db.svc.cluster.local:5432/partdb?serverVersion=18&charset=utf8`,
+   with `DB_PASSWORD` from Secret `partdb-db` listed before it. Keep `app.db` on the volume as the fallback.
+
 ## Install or upgrade
 
 ```sh
