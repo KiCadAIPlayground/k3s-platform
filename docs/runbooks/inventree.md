@@ -22,10 +22,23 @@ kubectl -n inventree get secret inventree-admin -o jsonpath='{.data.INVENTREE_AD
 
 Log in, change the password, create personal accounts. The Secret only seeds; changing the password later in the UI is fine.
 
+## Entra SSO
+
+"Sign in with Microsoft" via django-allauth's `microsoft` provider. Entra app **InvenTree (k3s)** (client id
+`37d7cc6d-0b1a-41f4-8a98-af2eab33ee63`), assignment required: k3s-admins (role inventree.admin) and pcb-team
+(inventree.user). OpenBao `secret/cluster/inventree/oidc` (client_id, client_secret, tenant_id) -> ExternalSecret
+`inventree-sso` -> `INVENTREE_SOCIAL_PROVIDERS`. Global settings in `values.yaml` (`INVENTREE_GLOBAL_SETTINGS`, locked in the UI):
+SSO login and SSO sign-up on, local sign-up off, new users join group `team`.
+
+- Create group `team` once (Admin center > Groups) with the rights the team should have. Without it, new SSO users have none.
+- Entra roles are not mapped: allauth's Microsoft provider only reads Graph `/me`, so InvenTree group sync has no roles to
+  read. Make admins by hand (user > superuser/staff).
+- Rotate the secret: `scripts/entra-app.sh --name "InvenTree (k3s)" ... --secret-file <file> --rotate`, paste into OpenBao.
+
 ## Not done yet
 
-- **Entra SSO:** InvenTree supports Microsoft login (django-allauth). Needs an Entra app plus `global.ssoConfig`; then the
-  Cloudflare Access app can go.
+- Cloudflare Access (pcb-team) still in front; it can go once SSO is proven.
+
 - **API from outside** (KiCad InvenTree plugin, scripts): Cloudflare Access blocks it; needs an Access service token or SSO.
 - **Backups:** the database follows platform-db (off until the CNPG S3 bucket exists); media files live only on the volume.
 
