@@ -42,11 +42,14 @@ housekeeping:
   resources:
     requests: {cpu: 10m, memory: 128Mi}
     limits: {memory: 512Mi}
-# Entra SSO: python-social-auth backend azuread-tenant-oauth2. NetBox picks up SOCIAL_AUTH_* from its configuration.
+# Entra SSO: python-social-auth backend azuread-v2-tenant-oauth2 (single-tenant app, v2 endpoint, scopes openid profile
+# offline_access + email). Not azuread-tenant-oauth2 (v1): it asks for AAD Graph user_impersonation -> AADSTS650056,
+# and not azuread-oauth2 from the NetBox guide: it is hard-wired to the `common` endpoint, which a single-tenant app rejects.
+# Entra redirect URI: https://netbox.gedicke.dev/oauth/complete/azuread-v2-tenant-oauth2/
 remoteAuth:
   enabled: true
   backends:
-    - social_core.backends.azuread_tenant.AzureADTenantOAuth2
+    - social_core.backends.azuread_tenant.AzureADV2TenantOAuth2
   autoCreateUser: true # Entra users are created on first login, without permissions
   # TODO(owner): group -> role mapping. New SSO users get no permissions until an admin grants them
   # (Admin -> Permissions). Mapping pcb-team/k3s-admins needs a custom social-auth pipeline step
@@ -58,6 +61,7 @@ extraConfig:
         - {key: oidc.yaml, path: oidc.yaml}
   - values:
       SOCIAL_AUTH_REDIRECT_IS_HTTPS: true # behind Cloudflare the pod only sees http
+      SOCIAL_AUTH_AZUREAD_V2_TENANT_OAUTH2_SCOPE: [email] # added to the backend's openid/profile/offline_access
       # TEMPORARY (SSO debugging 2026-12-02): surface the social-auth exception instead of NetBox's generic
       # "Single sign-on failed" message, and log it. Revert both once SSO works.
       SOCIAL_AUTH_RAISE_EXCEPTIONS: true

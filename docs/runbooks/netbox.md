@@ -56,7 +56,7 @@ Read the superuser password back with `bao kv get -field=superuser_password secr
 
 ```sh
 az ad app create --display-name "NetBox (k3s)" --sign-in-audience AzureADMyOrg \
-  --web-redirect-uris "https://netbox.gedicke.dev/oauth/complete/azuread-tenant-oauth2/" \
+  --web-redirect-uris "https://netbox.gedicke.dev/oauth/complete/azuread-v2-tenant-oauth2/" \
   --query appId -o tsv > ~/.config/entra-netbox-appid
 APP=$(cat ~/.config/entra-netbox-appid)
 az ad sp create --id "$APP"
@@ -64,7 +64,7 @@ az ad sp create --id "$APP"
 umask 077; az ad app credential reset --id "$APP" --display-name k3s --years 1 --query password -o tsv > ~/.config/entra-netbox-secret
 ```
 
-The redirect path is python-social-auth's `complete` view under NetBox's `/oauth/` prefix with backend name `azuread-tenant-oauth2`; confirm on the first login (the error page prints the redirect URI Entra rejected). Permission: default delegated `User.Read` is enough. Optional hardening like the other apps: enterprise app -> "Assignment required" and assign `pcb-team`. Feed `client_id`, `client_secret`, `tenant_id` to step a (oidc) from the files.
+The redirect path is python-social-auth's `complete` view under NetBox's `/oauth/` prefix with backend name `azuread-v2-tenant-oauth2`; confirm on the first login (the error page prints the redirect URI Entra rejected). Permission: default delegated `User.Read` is enough. Optional hardening like the other apps: enterprise app -> "Assignment required" and assign `pcb-team`. Feed `client_id`, `client_secret`, `tenant_id` to step a (oidc) from the files.
 
 **d. Merge** the PR. Fleet deploys within ~15 s; the NetBox pods need a few minutes (database migrations).
 
@@ -83,3 +83,8 @@ Open https://netbox.gedicke.dev: log in locally as the break-glass superuser (`s
 - The `secret_key` and `api_token_peppers` must never change or be dropped (existing sessions and API tokens break). Adding a higher-numbered pepper is the rotation path.
 - Restore: from the CNPG S3 backup into a new `Cluster` with `bootstrap.recovery` ([cnpg](cnpg.md)). Migrating the old data: `pg_dump` on the old cluster (owner, read-only) and `pg_restore` into `netbox-db-rw`; otherwise NetBox starts empty.
 - Upgrade: bump `helm.version` in `fleet.yaml` (and the `image.tag` in `values.yaml` if pinned differently), read the chart release notes, merge.
+
+### SSO backend (2026-12-02)
+`azuread-v2-tenant-oauth2` (v2 endpoint, scopes openid profile offline_access email). The v1 `azuread-tenant-oauth2`
+requests AAD Graph `user_impersonation` and fails with AADSTS650056 ("Misconfigured application"); NetBox only shows
+"Single sign-on failed". To see the real error once: `SOCIAL_AUTH_RAISE_EXCEPTIONS: true` in `values.yaml` extraConfig.
