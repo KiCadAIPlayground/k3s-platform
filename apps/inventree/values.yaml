@@ -33,8 +33,8 @@ env:
   # No SMTP in the cluster. InvenTree allows sign-up (also via SSO) only with email "configured"; a non-SMTP backend
   # counts as configured. Mails (password reset, notifications) only land in the pod log. shortcut: swap in SMTP when needed.
   INVENTREE_EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
-  # Locked in the UI while set here. New SSO users join group "team" (create it and its rights once, docs/runbooks/inventree.md).
-  INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "team"}'
+  # Locked in the UI while set here. SIGNUP_GROUP is the group id (1 = "team"; a name crashes the SSO sign-up). New SSO users join group "team" (create it and its rights once, docs/runbooks/inventree.md).
+  INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "1"}'
 
 # Cloudflare tunnel Ingress. The tls entry only makes the chart put https:// into INVENTREE_TRUSTED_ORIGINS (TLS ends at Cloudflare).
 ingress:
