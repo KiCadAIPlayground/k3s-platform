@@ -162,9 +162,6 @@ kind: Ingress
 metadata:
   name: web
   namespace: massing
-  annotations:
-    # CUTOVER: remove once the Cloudflare Access app for massing.gedicke.dev exists (infra/cloudflare, pcb-team).
-    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
