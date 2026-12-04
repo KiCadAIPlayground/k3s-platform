@@ -38,6 +38,17 @@ spec:
   data:
     - {secretKey: token, remoteRef: {key: cluster/kicad/partdb, property: token}}
 ---
+# InvenTree API token (user bot-readonly, view only) for the InvenTree HTTP library (inventree-kicad-plugin)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-inventree, namespace: kicad}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-inventree}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/kicad/inventree, property: token}}
+---
 # Bearer token the gateway sends to the kicad-mcp sidecar (OpenBao secret/cluster/mcp/kicad)
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -219,6 +230,20 @@ spec:
                   assert body.endswith(")")
                   entry = '  (lib (name "Part-DB")(type "HTTP")(uri "' + lib + '")(options "")(descr "Team parts from partdb.gedicke.dev"))'
                   open(t, "w").write(body[:-1].rstrip() + "\n" + entry + "\n)\n")
+              # InvenTree as second KiCad HTTP symbol library (inventree-kicad-plugin), in-cluster (no Cloudflare Access)
+              lib = "/config/libraries/inventree.kicad_httplib"
+              json.dump({"meta": {"version": 1.0}, "name": "InvenTree", "description": "Parts from inventree.gedicke.dev",
+                         "source": {"type": "REST_API", "api_version": "v1",
+                                    "root_url": "http://inventree.inventree.svc.cluster.local/plugin/kicad-library-plugin",
+                                    "token": os.environ["INVENTREE_KICAD_TOKEN"],
+                                    "timeout_parts_seconds": 60, "timeout_categories_seconds": 600}}, open(lib, "w"), indent=2)
+              os.chmod(lib, 0o600); os.chown(lib, 1000, 1000)
+              t = os.path.join(d, "sym-lib-table")
+              if os.path.exists(t) and '(name "InvenTree")' not in open(t).read():
+                  body = open(t).read().rstrip()
+                  assert body.endswith(")")
+                  entry = '  (lib (name "InvenTree")(type "HTTP")(uri "' + lib + '")(options "")(descr "Parts from inventree.gedicke.dev"))'
+                  open(t, "w").write(body[:-1].rstrip() + "\n" + entry + "\n)\n")
               # Team library KiCadAIPlayground: own symbols/footprints/3D models, referenced by Part-DB parts
               for name, uri in (("sym-lib-table", "${KICAD_TEAM_LIB}/symbols/KiCadAIPlayground.kicad_sym"),
                                 ("fp-lib-table", "${KICAD_TEAM_LIB}/footprints/KiCadAIPlayground.pretty")):
@@ -231,6 +256,8 @@ spec:
           env:
             - name: PARTDB_KICAD_TOKEN
               valueFrom: {secretKeyRef: {name: kicad-partdb, key: token}}
+            - name: INVENTREE_KICAD_TOKEN
+              valueFrom: {secretKeyRef: {name: kicad-inventree, key: token}}
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: pcm-sync, mountPath: /opt/pcm-sync, readOnly: true}

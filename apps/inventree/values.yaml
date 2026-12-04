@@ -1,8 +1,9 @@
 # InvenTree, chart inventree 0.4.43 (app 1.7.5). Server pod = gunicorn :8000 + nginx proxy :80 (static/media from the
 # data volume), worker pod = background tasks. No Redis cache (small team).
+# Our build: upstream 1.7.5 + plugins inventree-mcp and inventree-kicad-plugin (apps/inventree/image/Dockerfile).
 image:
-  repository: docker.io/inventree/inventree
-  tag: 1.7.5@sha256:c5d91525cec6c91d11057068993601fb8769ca7bdebe999f06ba7e93af4bec5a
+  repository: ghcr.io/kicadaiplayground/inventree
+  tag: 1.7.5-1@sha256:82203d46cabed2d977af11d0383218c5bc945bccb01ed76b13b8a5d1a7949a42
 serviceProxy:
   image: docker.io/library/nginx
   tag: 1.30.2-alpine@sha256:5f979dcfed4ce6461873f087e8c980d6e29b084b9e8776d9704a7e989b5f4898
@@ -18,7 +19,15 @@ global:
   dbSecrets:
     - {name: INVENTREE_DB_PASSWORD, valueFrom: {secretKeyRef: {name: inventree-db, key: password}}}
 
+# The chart sets INVENTREE_PLUGINS_ENABLED only on the server and worker; set in env instead so the init container
+# (invoke migrate) loads the plugin apps too. Otherwise its remove_stale_contenttypes would drop the plugins' types.
+plugins:
+  enabled: false
+
 env:
+  INVENTREE_PLUGINS_ENABLED: "True"
+  # Always active, whatever the plugin admin page says (keys = plugin slugs).
+  INVENTREE_PLUGINS_MANDATORY: inventree-mcp,kicad-library-plugin
   INVENTREE_DB_ENGINE: postgresql
   INVENTREE_DB_NAME: inventree
   INVENTREE_DB_USER: inventree
@@ -34,7 +43,7 @@ env:
   # counts as configured. Mails (password reset, notifications) only land in the pod log. shortcut: swap in SMTP when needed.
   INVENTREE_EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
   # Locked in the UI while set here. SIGNUP_GROUP is the group id (1 = "team"; a name crashes the SSO sign-up). New SSO users join group "team" (create it and its rights once, docs/runbooks/inventree.md).
-  INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "1"}'
+  INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "1", "ENABLE_PLUGINS_URL": true, "ENABLE_PLUGINS_APP": true}'
 
 # Cloudflare tunnel Ingress. The tls entry only makes the chart put https:// into INVENTREE_TRUSTED_ORIGINS (TLS ends at Cloudflare).
 ingress:
