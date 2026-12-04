@@ -46,3 +46,22 @@ SSO login and SSO sign-up on, local sign-up off, new users join group `team`.
 
 Bump `version` in `fleet.yaml` and the image tag plus digest in `values.yaml` together (chart `appVersion` = image tag).
 Read the InvenTree release notes first: migrations run automatically at start and are not reversible.
+
+## Plugins (MCP, KiCad)
+Baked into our image `ghcr.io/kicadaiplayground/inventree` (`apps/inventree/image/Dockerfile`, built by `images.yml`):
+`inventree-mcp` and `inventree-kicad-plugin`. Not via `plugins.txt` + "check plugins on startup": the chart's init
+container runs `invoke migrate` without plugins, and its `remove_stale_contenttypes` would drop the plugins' types; also
+no PyPI download at every start. Both are mandatory (`INVENTREE_PLUGINS_MANDATORY`), URL and app integration are on via
+`INVENTREE_GLOBAL_SETTINGS`. Update: bump versions and tag in the Dockerfile and `images.yml`, then the digest in values.
+
+- **Bot user** `bot-readonly` (group `readonly`: view on every ruleset, no password). API tokens, 1 year (expire
+  2027-12-04), only in OpenBao: `cluster/mcp/inventree` (gateway target `inventree`) and `cluster/kicad/inventree` (KiCad).
+  New token: InvenTree admin > Users > bot-readonly > API tokens, paste it into OpenBao.
+- **MCP**: gateway target `inventree` (read-only tools; the plugin has no write tools yet). Upstream
+  `http://inventree.inventree.svc/plugin/inventree-mcp/mcp/`, header `Authorization: Token <key>`.
+- **KiCad**: the shared KiCad desktop gets a second HTTP symbol library `InvenTree`
+  (`http://inventree.inventree.svc/plugin/kicad-library-plugin`). It shows only categories mapped in
+  InvenTree admin > KiCad Categories (`/admin/inventree_kicad/`). A Mac KiCad can't reach it yet (Cloudflare Access).
+- **manage.py shell gotcha**: InvenTree skips its user/group signals in `manage.py shell`. A user or group created
+  there has no profile/owner (later errors like "User has no profile"); create them in the UI, or call
+  `Owner.create(obj=...)` and `UserProfile.objects.get_or_create(user=...)` yourself.
