@@ -58,9 +58,9 @@ no PyPI download at every start. Both are mandatory (`INVENTREE_PLUGINS_MANDATOR
   2027-12-04), only in OpenBao: `cluster/mcp/inventree` (gateway target `inventree`) and `cluster/kicad/inventree` (KiCad).
   New token: InvenTree admin > Users > bot-readonly > API tokens, paste it into OpenBao.
 - **MCP**: gateway target `inventree` (read-only tools; the plugin has no write tools yet). Upstream
-  `http://inventree.inventree.svc/plugin/inventree-mcp/mcp/`, header `Authorization: Token <key>`.
+  `http://inventree.inventree.svc:8000/plugin/inventree-mcp/mcp/`, header `Authorization: Token <key>`.
 - **KiCad**: the shared KiCad desktop gets a second HTTP symbol library `InvenTree`
-  (`http://inventree.inventree.svc/plugin/kicad-library-plugin`). It shows only categories mapped in
+  (`http://inventree.inventree.svc:8000/plugin/kicad-library-plugin`; :8000 = gunicorn, the nginx on :80 drops other Host headers). It shows only categories mapped in
   InvenTree admin > KiCad Categories (`/admin/inventree_kicad/`). A Mac KiCad can't reach it yet (Cloudflare Access).
 - **manage.py shell gotcha**: InvenTree skips its user/group signals in `manage.py shell`. A user or group created
   there has no profile/owner (later errors like "User has no profile"); create them in the UI, or call

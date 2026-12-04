@@ -1,5 +1,5 @@
-# Server pod: the tunnel connector, the MCP gateway (inventree-mcp plugin) and the KiCad desktop (HTTP library), only
-# the nginx proxy port. Worker: no ingress.
+# Server pod: the tunnel connector on the nginx proxy port. The MCP gateway (inventree-mcp plugin) and the KiCad desktop
+# (HTTP library) on gunicorn :8000 directly: nginx answers 444 to any Host but inventree.gedicke.dev. Worker: no ingress.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: inventree-server, namespace: inventree}
@@ -7,12 +7,13 @@ spec:
   podSelector: {matchLabels: {app.kubernetes.io/name: inventree}}
   policyTypes: [Ingress]
   ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 80}]
     - from:
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp}}
           podSelector: {matchLabels: {app.kubernetes.io/name: mcp-gateway}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kicad}}
-      ports: [{port: 80}]
+      ports: [{port: 8000}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

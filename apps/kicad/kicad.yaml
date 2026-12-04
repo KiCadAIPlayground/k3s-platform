@@ -234,7 +234,7 @@ spec:
               lib = "/config/libraries/inventree.kicad_httplib"
               json.dump({"meta": {"version": 1.0}, "name": "InvenTree", "description": "Parts from inventree.gedicke.dev",
                          "source": {"type": "REST_API", "api_version": "v1",
-                                    "root_url": "http://inventree.inventree.svc.cluster.local/plugin/kicad-library-plugin",
+                                    "root_url": "http://inventree.inventree.svc.cluster.local:8000/plugin/kicad-library-plugin",
                                     "token": os.environ["INVENTREE_KICAD_TOKEN"],
                                     "timeout_parts_seconds": 60, "timeout_categories_seconds": 600}}, open(lib, "w"), indent=2)
               os.chmod(lib, 0o600); os.chown(lib, 1000, 1000)
