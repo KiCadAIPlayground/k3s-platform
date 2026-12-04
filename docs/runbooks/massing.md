@@ -26,9 +26,19 @@ Two gates: Cloudflare Access (pcb-team) in front, then Massing's own accounts (u
 - **The first account registered on the empty database becomes platform admin.** Register right after the first
   deploy (Access keeps strangers out). Further users: the admin creates them (Settings, or `POST /api/auth/users`).
 - `AEC_API_KEY` (Secret `massing-app`) is a bearer token with admin rights for automation; keep it out of chat.
-- Not wired (Atlas follow-up): Entra SSO. Massing supports Microsoft OAuth (`AEC_OAUTH_MICROSOFT_CLIENT_ID/_SECRET/_TENANT`,
-  redirect `https://massing.gedicke.dev/api/auth/oauth/microsoft/callback`, plus `AEC_OAUTH_ALLOWED_DOMAINS`), but maps
-  no Entra app roles. Would need an Entra app (owner) and the two values under `secret/cluster/massing/oidc`.
+- **Entra SSO** ("Sign in with Microsoft"): Entra app "Massing (k3s)" (assignment required: k3s-admins, pcb-team),
+  secret in `secret/cluster/massing/oidc` (12 months, rotate with `scripts/entra-app.sh ... --rotate`). Accounts are
+  matched by **email**: the owner's local account `johannes@gedicke.dev` is the same account via SSO. Only
+  `@gedicke.dev` may sign in (`AEC_OAUTH_ALLOWED_DOMAINS`); platform admins are `AEC_ADMIN_EMAILS`. New SSO users are
+  plain users; project roles are given per project. Massing maps no Entra app roles. Leave the SSO fields in Massing's
+  settings UI empty (values saved there override the env).
+- Callback URL: Massing builds it from the request. Two fixes make it `https://.../api/...`: `UVICORN_ROOT_PATH=/api`
+  plus trusted proxy headers (massing-env), and the web pod's init container `patch-conf` rewrites upstream's
+  `X-Forwarded-Proto $scheme` to `https`. On an image bump the init container fails loudly if that line changed.
+- **Upstream bug (v0.3.1133):** with `AEC_RBAC=1`, a visitor who is not logged in gets 401 on `GET /projects` at startup,
+  which aborts the rest of the startup, so the account button (and "Sign in") is never drawn. Workaround for a
+  local account: register/login via the browser console (`POST /api/auth/register`, `/api/auth/login`, store the
+  returned token as `localStorage["aec-token"]`, reload). With SSO: open `/api/auth/oauth/microsoft/login` directly.
 
 ## First run (owner actions)
 1. OpenBao (values never in git or chat):
