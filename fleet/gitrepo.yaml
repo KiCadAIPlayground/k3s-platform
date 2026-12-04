@@ -38,6 +38,7 @@ spec:
     - apps/landscape
     - apps/solidcraft
     - apps/solidcraft-nightly
+    - apps/massing
     - apps/d2-playground
     # MCP gateway
     - apps/agentgateway-crds

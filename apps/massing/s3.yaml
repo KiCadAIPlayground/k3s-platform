@@ -1,0 +1,60 @@
+# S3 object storage for Massing (IFC sources, converted .frag models, attachments). Single-node SeaweedFS
+# (`weed server -s3`: master, volume, filer and S3 gateway in one process), Apache-2.0.
+# Why not MinIO: minio/minio is archived and its images are gone from Docker Hub and quay.io (checked 2026-12-02).
+# Only the S3 port is reachable (NetworkPolicy), and only from the api pod. Credentials: Secret massing-s3 (secrets.yaml).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: massing-s3, namespace: massing}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: hcloud-retain
+  resources: {requests: {storage: 10Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3
+  namespace: massing
+  annotations:
+    secret.reloader.stakater.com/reload: massing-s3 # apps/reloader restarts it when the credentials change
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # RWO volume
+  selector: {matchLabels: {app: s3}}
+  template:
+    metadata:
+      labels: {app: s3}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}} # image user "seaweed"
+      containers:
+        - name: seaweedfs
+          image: docker.io/chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
+          command: [/usr/bin/weed]
+          # -ip 127.0.0.1: all components live in this one process; volumeSizeLimitMB 256 + volume.max 0 (sized from the
+          # free disk) so a fresh 10Gi volume has room for the volumes a new collection grows (1024 MB each did not fit).
+          args: [-logtostderr=true, server, -dir=/data, -ip=127.0.0.1, -ip.bind=0.0.0.0, -master.volumeSizeLimitMB=256,
+                 -volume.max=0, -s3]
+          env: # SeaweedFS turns these into its one admin S3 identity (it also enforces them: wrong keys get 403)
+            - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: massing-s3, key: access_key}}}
+            - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: massing-s3, key: secret_key}}}
+          ports: [{name: s3, containerPort: 8333}]
+          readinessProbe: {tcpSocket: {port: s3}, periodSeconds: 10}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 20m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: massing-s3}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: s3, namespace: massing}
+spec:
+  selector: {app: s3}
+  ports: [{name: s3, port: 8333, targetPort: s3}]

@@ -1,0 +1,25 @@
+# PostgreSQL for Massing: one CloudNativePG Cluster (operator: apps/cnpg). Service massing-db-rw.
+# CNPG generates the app credentials into Secret massing-db-app (user massing), nothing in OpenBao.
+# Massing builds its schema itself at startup (create_all + additive column sync), no migration job.
+# Backups: not wired yet, same switch as apps/netbox/overlay/cnpg-backup.yaml once the S3 bucket exists (docs/runbooks/cnpg.md).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: massing-db
+  namespace: massing
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:1abcfd1cac6d53cda5185706819aab36d66a4ed88e99fc2ae44ab0826aa99f00 # same as netbox-db
+  bootstrap:
+    initdb:
+      database: massing
+      owner: massing
+  storage:
+    storageClass: hcloud-retain
+    size: 10Gi # Hetzner bills 10Gi minimum anyway
+  postgresql:
+    parameters:
+      max_connections: "50"
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 512Mi}

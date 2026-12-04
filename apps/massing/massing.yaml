@@ -1,0 +1,219 @@
+# Massing app: web (nginx, static UI, proxies /api/ to the Service "api"), api pod (FastAPI + job worker), Ingress, NetworkPolicies.
+# Upstream ghcr.io/ibuilder/massing-{web,api} are tagged by commit; v0.3.1133 = b153a4f088c42a9d66a53849a70e0f77275633b2.
+# Both are single-arch (amd64) manifests, so the digest is the manifest digest. Update: docs/runbooks/massing.md.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: massing-env, namespace: massing}
+data:
+  # Production posture, as upstream's docker-compose.prod.yml: login required, project roles enforced, refuse to start
+  # without the signing secret. X-User impersonation (AEC_TRUST_XUSER) stays unset.
+  AEC_ENV: production
+  AEC_RBAC: "1"
+  AEC_REQUIRE_SECRET: "1"
+  AEC_HSTS: "1"
+  AEC_COOKIE_SECURE: "1" # TLS ends at Cloudflare
+  AEC_CSP: "1"
+  AEC_CORS_ORIGINS: https://massing.gedicke.dev
+  AEC_MAX_UPLOAD_MB: "1024" # Cloudflare itself caps a request body at 100 MB (free plan), see the runbook
+  S3_ENDPOINT: http://s3:8333
+  S3_BUCKET: massing # created by the API on first start
+  IFC_DIR: /app/ifc # uploaded source IFCs (local copies the converter and the worker read)
+  STORAGE_DIR: /app/storage # e-sign keys and other local files
+  UVICORN_WORKERS: "2" # no Redis: per-IP limits are off anyway (all traffic arrives from the web pod)
+---
+# One volume for /app/ifc and /app/storage, shared by the api and worker containers (same pod: no RWO multi-attach,
+# no SELinux relabel fight between two pods).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: massing-data, namespace: massing}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: hcloud-retain
+  resources: {requests: {storage: 10Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: massing
+  annotations:
+    secret.reloader.stakater.com/reload: "massing-app,massing-s3"
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # RWO volume
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata:
+      labels: {app: api}
+      annotations:
+        config-rev: "1" # bump when massing-env changes
+    spec:
+      # Burst pool: IFC parses hold the whole model in RAM (upstream sizes api and worker at 4 GiB each), and the master
+      # has no memory headroom. Same placement as apps/kicad.
+      nodeSelector: {workload: burst}
+      tolerations:
+        - {key: workload, operator: Equal, value: burst, effect: NoSchedule}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}} # image user appuser
+      containers:
+        - name: api
+          image: ghcr.io/ibuilder/massing-api:b153a4f088c42a9d66a53849a70e0f77275633b2@sha256:dffb2f334d1bf5bb25d9cf4a6545fa256000630ce1bbdff9566b8a1a76d786dc
+          envFrom: [{configMapRef: {name: massing-env}}]
+          env:
+            - {name: AEC_JOB_WORKER, value: "off"} # heavy jobs run in the worker container below
+            - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: massing-db-app, key: password}}}
+            - {name: DATABASE_URL, value: "postgresql+psycopg://massing:$(DB_PASSWORD)@massing-db-rw:5432/massing"}
+            - {name: S3_ACCESS_KEY, valueFrom: {secretKeyRef: {name: massing-s3, key: access_key}}}
+            - {name: S3_SECRET_KEY, valueFrom: {secretKeyRef: {name: massing-s3, key: secret_key}}}
+            - {name: AEC_AUTH_SECRET, valueFrom: {secretKeyRef: {name: massing-auth, key: password}}}
+            - {name: AEC_API_KEY, valueFrom: {secretKeyRef: {name: massing-app, key: api_key}}}
+          ports: [{name: http, containerPort: 8000}]
+          # First start on an empty database: both uvicorn workers create the schema at once, one fails on a duplicate
+          # type and the container restarts once. Expected, the second start is clean.
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 10, failureThreshold: 30}
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 30, timeoutSeconds: 5, failureThreshold: 6}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 100m, memory: 768Mi}
+            limits: {memory: 3Gi}
+          volumeMounts:
+            - {name: data, mountPath: /app/ifc, subPath: ifc}
+            - {name: data, mountPath: /app/storage, subPath: storage}
+            - {name: tmp, mountPath: /tmp}
+        # Durable job queue (COBie export, bundles, generative runs: full-model IFC parses). Same image and environment as
+        # the API, different command, as upstream's compose `worker` service. Serves nothing, so no probes.
+        - name: worker
+          image: ghcr.io/ibuilder/massing-api:b153a4f088c42a9d66a53849a70e0f77275633b2@sha256:dffb2f334d1bf5bb25d9cf4a6545fa256000630ce1bbdff9566b8a1a76d786dc
+          command: [python, -m, aec_api.worker]
+          envFrom: [{configMapRef: {name: massing-env}}]
+          env:
+            - {name: AEC_JOB_WORKER, value: inline} # this process IS the worker
+            - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: massing-db-app, key: password}}}
+            - {name: DATABASE_URL, value: "postgresql+psycopg://massing:$(DB_PASSWORD)@massing-db-rw:5432/massing"}
+            - {name: S3_ACCESS_KEY, valueFrom: {secretKeyRef: {name: massing-s3, key: access_key}}}
+            - {name: S3_SECRET_KEY, valueFrom: {secretKeyRef: {name: massing-s3, key: secret_key}}}
+            - {name: AEC_AUTH_SECRET, valueFrom: {secretKeyRef: {name: massing-auth, key: password}}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 4Gi}
+          volumeMounts:
+            - {name: data, mountPath: /app/ifc, subPath: ifc}
+            - {name: data, mountPath: /app/storage, subPath: storage}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: massing-data}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: api, namespace: massing} # the name is fixed: the web image's nginx.conf proxies to http://api:8000
+spec:
+  selector: {app: api}
+  ports: [{name: http, port: 8000, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: massing}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 101 # nginx user of the stock nginx:alpine image (which would start as root)
+        runAsGroup: 101
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+        sysctls: [{name: net.ipv4.ip_unprivileged_port_start, value: "0"}] # the baked-in config listens on :80
+      containers:
+        - name: nginx
+          image: ghcr.io/ibuilder/massing-web:b153a4f088c42a9d66a53849a70e0f77275633b2@sha256:780ba4c32fafe0ca5e28e3a2f192aa5a3f5d29195ffe5638c12a1972ee6b6361
+          ports: [{name: http, containerPort: 80}]
+          readinessProbe: {httpGet: {path: /, port: http}, periodSeconds: 10}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: cache, mountPath: /var/cache/nginx}
+            - {name: run, mountPath: /var/run}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: cache, emptyDir: {}}
+        - {name: run, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: massing}
+spec:
+  selector: {app: web}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: massing
+  annotations:
+    # CUTOVER: remove once the Cloudflare Access app for massing.gedicke.dev exists (infra/cloudflare, pcb-team).
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: massing.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {name: http}}}}
+---
+# Ingress only, per hop: tunnel -> web -> api -> (db, s3). Egress stays open: the API calls bSDD/Overpass for some features.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web, namespace: massing}
+spec:
+  podSelector: {matchLabels: {app: web}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}
+          podSelector: {matchLabels: {app: controlled-cloudflared-connector}}
+      ports: [{port: 80}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: api, namespace: massing}
+spec:
+  podSelector: {matchLabels: {app: api}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: web}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: s3, namespace: massing}
+spec:
+  podSelector: {matchLabels: {app: s3}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: api}}}]
+      ports: [{port: 8333}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: massing-db, namespace: massing}
+spec:
+  podSelector: {matchLabels: {cnpg.io/cluster: massing-db}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: api}}}]
+      ports: [{port: 5432}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cnpg-system}}}] # operator -> instance manager
+      ports: [{port: 8000}]
