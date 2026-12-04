@@ -14,6 +14,10 @@ spec:
   service:
     spec:
       type: ClusterIP
+  # Admin/UI port on the pod address (default: localhost only), for agentgateway.gedicke.dev (admin-ui.yaml).
+  rawConfig:
+    config:
+      adminAddr: "0.0.0.0:15000"
   resources: # the proxy pod the controller creates for the Gateway
     requests: {cpu: 50m, memory: 64Mi}
     limits: {memory: 256Mi}
