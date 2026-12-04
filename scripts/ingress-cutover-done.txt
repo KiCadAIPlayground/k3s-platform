@@ -21,3 +21,4 @@ monitoring/kps-grafana
 netbox/netbox
 massing/web
 default/inventree
+mcp/mcp-gateway-admin

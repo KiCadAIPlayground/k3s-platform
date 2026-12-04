@@ -14,8 +14,6 @@ kind: Ingress
 metadata:
   name: mcp-gateway-admin
   namespace: mcp
-  # TEMPORARY guard: no DNS record until the Access app for this hostname is applied (follow-up PR removes it)
-  annotations: {cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"}
 spec:
   ingressClassName: cloudflare-tunnel
   rules:
