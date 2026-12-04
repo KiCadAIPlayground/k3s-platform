@@ -28,6 +28,8 @@ env:
   INVENTREE_USE_X_FORWARDED_HOST: "True"
   INVENTREE_USE_X_FORWARDED_PORT: "True"
   INVENTREE_LOG_LEVEL: WARNING
+  # Without it the SSO callback is built as http:// (the nginx proxy sends X-Forwarded-Proto http) and Entra rejects it.
+  INVENTREE_LOGIN_DEFAULT_HTTP_PROTOCOL: https
   # Locked in the UI while set here. New SSO users join group "team" (create it and its rights once, docs/runbooks/inventree.md).
   INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "team"}'
 
