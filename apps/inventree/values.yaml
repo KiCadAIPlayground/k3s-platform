@@ -30,6 +30,9 @@ env:
   INVENTREE_LOG_LEVEL: WARNING
   # Without it the SSO callback is built as http:// (the nginx proxy sends X-Forwarded-Proto http) and Entra rejects it.
   INVENTREE_LOGIN_DEFAULT_HTTP_PROTOCOL: https
+  # No SMTP in the cluster. InvenTree allows sign-up (also via SSO) only with email "configured"; a non-SMTP backend
+  # counts as configured. Mails (password reset, notifications) only land in the pod log. shortcut: swap in SMTP when needed.
+  INVENTREE_EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
   # Locked in the UI while set here. New SSO users join group "team" (create it and its rights once, docs/runbooks/inventree.md).
   INVENTREE_GLOBAL_SETTINGS: '{"LOGIN_ENABLE_SSO": true, "LOGIN_ENABLE_SSO_REG": true, "LOGIN_ENABLE_REG": false, "SIGNUP_GROUP": "team"}'
 
