@@ -5,7 +5,8 @@ cluster/kubeconfig-test
 *.pem
 *.key
 .env
-.claude/
+.claude/*
+!.claude/skills/
 
 # hetzner-k3s create/delete logs
 cluster/*.log
