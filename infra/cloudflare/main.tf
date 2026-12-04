@@ -39,6 +39,8 @@ locals {
     "solidcraft-nightly.gedicke.dev" = { name = "SolidCraft nightly", group = "pcb-team" }
     "d2.gedicke.dev"                 = { name = "D2 playground", group = "pcb-team" }
     "massing.gedicke.dev"            = { name = "Massing (BIM)", group = "pcb-team" }
+    "inventree.gedicke.dev"          = { name = "InvenTree", group = "pcb-team" } # plus its own Entra SSO
+    "agentgateway.gedicke.dev"       = { name = "agentgateway UI (MCP gateway)", group = "k3s-admins" } # UI has no login
     # Not here on purpose: kroki.gedicke.dev (stateless renderer, readers' browsers load diagram images from it directly),
     # and apps with their own Entra login: homarr, netbox, grafana, mcp (gateway validates Entra JWTs).
   }

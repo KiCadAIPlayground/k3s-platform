@@ -9,7 +9,7 @@ KiCad 10 in the browser (Selkies desktop) at https://kicad.gedicke.dev. Bundle `
 - **Storage:** PVC `kicad-config` (30 Gi, `hcloud-retain`) is the desktop user's home: KiCad settings, PCM packages, projects under `/config/projects`. Projects belong in git, not only on the volume.
 - **Access:** Cloudflare Access app `kicad.gedicke.dev`, group `pcb-team` ([cloudflare-access](cloudflare-access.md)).
 - **Gateway:** targets `kicad` and `pcbtools` ([mcp-gateway](mcp-gateway.md)), bearer tokens `secret/cluster/mcp/kicad` and `secret/cluster/mcp/krt`.
-- **Secrets (OpenBao via ESO):** `cluster/kicad/git` (deploy key of the project repo), `cluster/github-app` (GitHub App `k3s-pcb`, mounted only in `krt-mcp`), `cluster/kicad/partdb` (read-only Part-DB token for KiCad's HTTP library, user `kicad`).
+- **Secrets (OpenBao via ESO):** `cluster/kicad/git` (deploy key of the project repo), `cluster/github-app` (GitHub App `k3s-pcb`, mounted only in `krt-mcp`), `cluster/kicad/partdb` (read-only Part-DB token for KiCad's HTTP library, user `kicad`), `cluster/kicad/inventree` (InvenTree token, user `bot-readonly`, for the `InvenTree` HTTP library).
 
 ## SELinux: fixed level on every pod that mounts `kicad-config`
 The desktop, `krt-mcp` and the apps Job share the RWO volume, so all three set `seLinuxOptions.level: s0:c271,c828`. Without it, each new pod relabels the volume and the others lose access. Details: [README](README.md#selinux-and-shared-rwo-volumes). A new pod or Job that mounts `kicad-config` must copy the same level.

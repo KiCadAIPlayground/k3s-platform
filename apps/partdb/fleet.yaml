@@ -13,3 +13,4 @@ kustomize:
   dir: overlay
 dependsOn:
   - name: k3s-platform-apps-external-secrets
+  - name: k3s-platform-apps-platform-db # store platform-db for the partdb-db secret

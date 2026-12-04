@@ -8,6 +8,7 @@
 | `mslearn` | Microsoft Learn, remote (`learn.microsoft.com/api/mcp`) | none |
 | `wiki` | Wiki.js MCP (`/_mcp`, 19 tools), see the Wiki.js page in the wiki | read-only Wiki.js bot from `scripts/wiki-bootstrap.sh`, `secret/cluster/mcp/wiki`; scoped write targets `wiki-<scope>` come from `scripts/wiki-scope.sh` |
 | `partdb` | Part-DB built-in MCP, in-cluster (`partdb.partdb.svc`), see [partdb](partdb.md) | Part-DB user `mcp-bot`, token scope `edit`, `secret/cluster/mcp/partdb` |
+| `inventree` | InvenTree plugin `inventree-mcp` (read-only tools), in-cluster, see [inventree](inventree.md) | InvenTree user `bot-readonly` (view only), `secret/cluster/mcp/inventree` |
 | `github` | `api.githubcopilot.com/mcp/` | owner's fine-grained token for org `KiCadAIPlayground` (acts as `gedicke-dev`), `secret/cluster/mcp/github` |
 | `grafana` | Grafana MCP (`apps/monitoring/overlay/grafana-mcp.yaml`), metrics and logs read-only, only `mcp.grafana` and `mcp.admin` (not `mcp.access`: logs can be sensitive) | Grafana service account token, see [monitoring](monitoring.md) |
 | `likec4` | LikeC4 MCP in ns `likec4` (the architecture model), role `mcp.likec4` | none |
@@ -24,6 +25,9 @@ One endpoint carries all targets; per-project paths are optional (R-09.2). Part-
 
 ## Admin UI (read-only)
 agentgateway serves a read-only UI on port 15000. Changes only via git (`apps/mcp-gateway/gateway.yaml`, D-13).
+Browser: https://agentgateway.gedicke.dev/ui/ (Cloudflare Access, `k3s-admins` only; `apps/mcp-gateway/admin-ui.yaml`,
+`adminAddr` set via `rawConfig` in AgentgatewayParameters). The admin port has no login and its config dump contains
+upstream tokens: never give it a hostname without Access. Without the browser route:
 ```sh
 kubectl -n mcp port-forward deploy/mcp-gateway 15000:15000
 # http://localhost:15000/ui/   and   http://localhost:15000/config_dump

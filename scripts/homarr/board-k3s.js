@@ -16,6 +16,7 @@ const GROUPS = [
     ["rancher", "Rancher", "Cluster management", "rancher", "https://rancher.gedicke.dev"],
     ["openbao", "OpenBao", "Secrets", "openbao", "https://openbao.gedicke.dev"],
     ["grafana", "Grafana", "Metrics and logs", "grafana", "https://grafana.gedicke.dev"],
+    ["agentgateway", "agentgateway", "MCP gateway UI (read-only)", "https://github.com/agentgateway.png", "https://agentgateway.gedicke.dev/ui/"],
     ["homarr", "Homarr", "This dashboard", "homarr", "https://home.gedicke.dev"],
   ]],
   ["Docs", [
@@ -32,6 +33,7 @@ const GROUPS = [
     ["solidcraft", "SolidCraft", "3D CAD in the browser", "https://github.com/tangency-labs.png", "https://solidcraft.gedicke.dev"],
     ["code", "code-server", "VS Code in the browser", "vscode", "https://code.gedicke.dev"],
     ["partdb", "Part-DB", "Parts inventory", "part-db", "https://partdb.gedicke.dev"],
+    ["inventree", "InvenTree", "Inventory and PLM", "inventree", "https://inventree.gedicke.dev"],
     ["netbox", "NetBox", "Infrastructure inventory", "netbox", "https://netbox.gedicke.dev"],
     ["logseq", "Logseq", "Notes (desktop)", "logseq", "https://logseq.gedicke.dev"],
     ["notes", "Logseq web", "Notes (web app)", "logseq", "https://notes.gedicke.dev"],

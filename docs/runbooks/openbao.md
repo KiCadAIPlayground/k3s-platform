@@ -130,6 +130,20 @@ scripts/bao-oidc-claude-operator.sh [--apply]   # owner, once: clones role k3s-a
 bao login -method=oidc role=claude-operator      # owner, in the browser; the token lands in ~/.vault-token for the CLI
 ```
 
+**AppRole (no browser, set up 2026-12-02):** same policy, for sessions without a popup. Owner, once and every 90 days
+(the secret_id TTL), with an admin login:
+
+```sh
+bao auth list | grep -q approle || bao auth enable approle
+bao write auth/approle/role/claude-operator token_policies=claude-operator token_ttl=8h token_max_ttl=24h secret_id_ttl=90d
+(umask 077; bao read -field=role_id auth/approle/role/claude-operator/role-id > ~/.config/bao-claude-role-id
+ bao write -f -field=secret_id auth/approle/role/claude-operator/secret-id > ~/.config/bao-claude-secret-id)
+```
+
+Claude logs in with `scripts/bao-claude-login.sh`. Anyone who can read the two files gets the same write-only access, so
+they stay mode 600 on the owner's Mac only. Revoke: `bao write auth/approle/role/claude-operator/secret-id-accessor/destroy ...`
+or delete the role.
+
 Claude then uses the `bao` CLI with that token. D-23 stays: there is no OpenBao MCP. D-23: the owner reads secrets, Claude only writes new app secrets (values via stdin, never printed) and cannot read any back.
 
 ## Per-namespace SecretStores (prepared, not live)

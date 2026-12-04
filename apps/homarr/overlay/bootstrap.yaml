@@ -4,12 +4,12 @@
 # - onboarding marked finished
 # Idempotent SQL against the SQLite DB on the Homarr PVC (RWO, single node, so it can share the volume with the pod).
 # Retries until Homarr has created its tables (first start). Re-runs when Fleet changes the Job (bump the name).
+# No ttlSecondsAfterFinished: Fleet reports a deleted Job as missing (bundle Modified).
 apiVersion: batch/v1
 kind: Job
 metadata: {name: homarr-bootstrap-2, namespace: homarr}
 spec:
   backoffLimit: 20
-  ttlSecondsAfterFinished: 86400
   template:
     spec:
       restartPolicy: OnFailure

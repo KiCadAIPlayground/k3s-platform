@@ -1,0 +1,3 @@
+# Fleet bundle: automatic k3s PATCH upgrades via the system-upgrade-controller that hetzner-k3s installed (ns system-upgrade).
+# Runbook: docs/runbooks/k3s-upgrades.md
+defaultNamespace: system-upgrade

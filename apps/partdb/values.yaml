@@ -17,6 +17,16 @@ app:
 
 # The chart sets no APP_SECRET, so the image default would sign sessions and CSRF tokens.
 extraVars:
+  # Database: `partdb` on the shared platform-db (PostgreSQL 18) since 2026-12-03, converted from SQLite with
+  # partdb:migrations:convert-db-platform (docs/runbooks/partdb.md). DB_PASSWORD must come before DATABASE_URL ($(VAR)
+  # expansion only sees earlier entries); env beats the chart's sqlite DATABASE_URL from envFrom. The old app.db stays on the volume.
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: partdb-db
+        key: password
+  - name: DATABASE_URL
+    value: "postgresql://partdb:$(DB_PASSWORD)@platform-db-rw.platform-db.svc.cluster.local:5432/partdb?serverVersion=18&charset=utf8"
   - name: APP_SECRET
     valueFrom:
       secretKeyRef:

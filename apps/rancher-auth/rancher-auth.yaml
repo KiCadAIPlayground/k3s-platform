@@ -1,0 +1,26 @@
+# Entra app "Rancher" (7a3a8cef-...), assignment required: k3s-admins + pcb-team. Its client secret lives in OpenBao
+# secret/cluster/rancher/azuread and lands where Rancher's AuthConfig points (cattle-global-data:azureadconfig-applicationsecret).
+# Orphan: Rancher created this Secret first; ESO keeps it filled without taking ownership.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: azureadconfig-applicationsecret, namespace: cattle-global-data}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: azureadconfig-applicationsecret, creationPolicy: Orphan}
+  data:
+    - {secretKey: applicationsecret, remoteRef: {key: cluster/rancher/azuread, property: client_secret}}
+---
+# Entra group k3s-admins -> Rancher global admin
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata: {name: grb-azuread-k3s-admins}
+globalRoleName: admin
+groupPrincipalName: azuread_group://333ed3b5-3c04-4c3f-93e1-c4dff36c157f
+---
+# Entra group pcb-team -> Rancher standard user
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata: {name: grb-azuread-pcb-team}
+globalRoleName: user
+groupPrincipalName: azuread_group://282ad923-8639-47b1-940d-a07d45723b8d
