@@ -1,0 +1,40 @@
+# agentgateway's built-in UI (read-only in Kubernetes mode) at https://agentgateway.gedicke.dev, k3s-admins only.
+# The admin port has no login of its own and serves the whole config dump (upstream tokens included), so the only way
+# in is Cloudflare Access (infra/cloudflare, group k3s-admins) and the NetworkPolicy below (tunnel connector only).
+apiVersion: v1
+kind: Service
+metadata: {name: mcp-gateway-admin, namespace: mcp}
+spec:
+  selector: {app.kubernetes.io/name: mcp-gateway}
+  ports:
+    - {name: admin, port: 15000, targetPort: 15000}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mcp-gateway-admin
+  namespace: mcp
+  # TEMPORARY guard: no DNS record until the Access app for this hostname is applied (follow-up PR removes it)
+  annotations: {cloudflare-tunnel-ingress-controller.strrl.dev/disable-dns-management: "true"}
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: agentgateway.gedicke.dev
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: mcp-gateway-admin, port: {number: 15000}}}}
+---
+# First policy on the gateway pod, so it lists everything the pod serves: gateway traffic from anywhere (as before),
+# metrics for Prometheus, the admin port only for the tunnel connector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mcp-gateway, namespace: mcp}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: mcp-gateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 80}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 15020}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cloudflare-tunnel}}}]
+      ports: [{port: 15000}]

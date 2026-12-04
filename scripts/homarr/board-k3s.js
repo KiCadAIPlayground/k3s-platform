@@ -16,6 +16,7 @@ const GROUPS = [
     ["rancher", "Rancher", "Cluster management", "rancher", "https://rancher.gedicke.dev"],
     ["openbao", "OpenBao", "Secrets", "openbao", "https://openbao.gedicke.dev"],
     ["grafana", "Grafana", "Metrics and logs", "grafana", "https://grafana.gedicke.dev"],
+    ["agentgateway", "agentgateway", "MCP gateway UI (read-only)", "https://github.com/agentgateway.png", "https://agentgateway.gedicke.dev/ui/"],
     ["homarr", "Homarr", "This dashboard", "homarr", "https://home.gedicke.dev"],
   ]],
   ["Docs", [
