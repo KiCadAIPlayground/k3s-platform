@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "agentgateway-oss-kubernetes": {
+      "computedHash": "34076e6ec511ccad75aeb048f791e32e590f0d80a9ba47dc613b6369740b2cc1",
+      "source": "agentgateway.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://agentgateway.dev",
+      "wellKnownDigest": "sha256:3da74b57aa2a71b27e99c0608c0b8e818746357922c3d5a372acc8a05d1f322f"
+    }
+  },
+  "version": 2
+}
