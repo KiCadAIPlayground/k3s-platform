@@ -49,7 +49,9 @@ spec:
             - {name: GITHUB_APP_KEY_FILE, value: /etc/github-app/private_key}
             - {name: KRT_PICKUP_SECONDS, value: "300"}
             - {name: KRT_PICKUP_TEMPLATE, value: KiCadAIPlayground/kicad-project-template}
-            - {name: KRT_PICKUP_EXTRA, value: "Test-KiCAD,kicad-library"} # kicad-library: team KiCad library (KICAD_TEAM_LIB, kicad.yaml)
+            # kicad-library: team KiCad library (KICAD_TEAM_LIB, kicad.yaml). Project repos are listed here too until the image
+            # fixes the template detection (/installation/repositories has no template_repository; needs GET /repos/<repo>).
+            - {name: KRT_PICKUP_EXTRA, value: "Test-KiCAD,kicad-library,pp-hardware"}
           ports:
             - {name: mcp, containerPort: 3335}
           readinessProbe:
