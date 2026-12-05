@@ -76,7 +76,8 @@ data:
     P="/config/claude/${CLAUDE_RC_PROFILE}"
     while [ ! -s "$P/.credentials.json" ]; do sleep 60; done
     cd /config/projects
-    s6-setuidgid abc env HOME=/config CLAUDE_CONFIG_DIR="$P" \
+    # the desktop's display (same values as selkies-desktop's apps), so windows Claude opens appear on the shared screen
+    s6-setuidgid abc env HOME=/config CLAUDE_CONFIG_DIR="$P" WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 XDG_RUNTIME_DIR=/config/.XDG \
       /usr/local/bin/claude remote-control --name "${CLAUDE_RC_NAME}" --spawn same-dir
     sleep 30 # s6 restarts the service; don't spin if it exits right away (e.g. Remote Control not enabled for the org)
   claude-runner: |
@@ -258,6 +259,19 @@ spec:
               os.chown(desk, 1000, 1000)
               os.makedirs("/config/projects/uploads", exist_ok=True)
               json.dump(mcp, open("/config/projects/.mcp.json", "w"), indent=2)
+              # context for Claude sessions in /config/projects (Remote Control, claude-me); rewritten on every start
+              open("/config/projects/CLAUDE.md", "w").write(
+                  "# Shared KiCad desktop (k3s, kicad.gedicke.dev)\n\n"
+                  "- You run inside the team's shared KiCad desktop (Selkies, Wayland/labwc). It is NOT headless: the user\n"
+                  "  watches this screen in the browser. GUI apps you start (kicad, pcbnew, eeschema, kicad-cli for batch work)\n"
+                  "  open on that screen; don't close windows you didn't open.\n"
+                  "- The live board/schematic in the running KiCad: MCP `kicad` (IPC API, needs the PCB editor open).\n"
+                  "  Placement/routing/analysis scripts: MCP `pcbtools` (KiCadRoutingTools + kicad-happy, same files).\n"
+                  "- Parts: Part-DB is the single source of truth (MCP `partdb`): search there first, create parts from\n"
+                  "  info providers (LCSC, Octopart, AI web extractor), never invent part data.\n"
+                  "- Every folder here is a git clone (pp-hardware, kicad-library, ...). Sync only through git: pull before,\n"
+                  "  commit on a branch and open a PR after (pcbtools project_publish or git). uploads/ is browser transfer.\n")
+              os.chown("/config/projects/CLAUDE.md", 1000, 1000)
               # git over https with a GitHub App token from krt-mcp (merged into the existing /config/.gitconfig)
               subprocess.run(["git", "config", "--file", "/config/.gitconfig", "--replace-all", "credential.https://github.com.helper",
                               "/usr/local/bin/git-credential-k3s"], check=True)
