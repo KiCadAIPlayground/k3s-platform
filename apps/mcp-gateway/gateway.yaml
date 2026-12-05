@@ -100,6 +100,8 @@ spec:
           path: /mcp
           protocol: StreamableHTTP
           policies:
+            # default upstream timeout is 10 s; the AI info providers (Claude) and slow lookups need longer
+            http: {requestTimeout: 180s}
             auth:
               secretRef:
                 name: partdb-mcp-token
@@ -141,6 +143,7 @@ spec:
           path: /mcp
           protocol: StreamableHTTP
           policies:
+            http: {requestTimeout: 900s} # placement/routing runs take minutes (default 10 s)
             auth:
               secretRef:
                 name: krt-mcp-token
