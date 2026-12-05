@@ -37,7 +37,6 @@ spec:
   managed:
     roles:
       - {name: partdb, ensure: present, login: true, passwordSecret: {name: platform-db-partdb}}
-      - {name: inventree, ensure: present, login: true, passwordSecret: {name: platform-db-inventree}}
   resources:
     requests: {cpu: 100m, memory: 512Mi}
     limits: {memory: 1Gi}
