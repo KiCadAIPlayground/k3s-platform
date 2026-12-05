@@ -5,3 +5,5 @@ path "secret/data/cluster/partdb/saml" { capabilities = ["read"] }
 path "secret/metadata/cluster/partdb/saml" { capabilities = ["read", "list"] }
 path "secret/data/cluster/partdb/oauth" { capabilities = ["read"] }
 path "secret/metadata/cluster/partdb/oauth" { capabilities = ["read", "list"] }
+path "secret/data/cluster/llm/anthropic" { capabilities = ["read"] }
+path "secret/metadata/cluster/llm/anthropic" { capabilities = ["read", "list"] }
