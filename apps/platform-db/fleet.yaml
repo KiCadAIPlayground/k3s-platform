@@ -1,5 +1,5 @@
 # Fleet bundle: shared platform PostgreSQL (CloudNativePG) with TimescaleDB (Apache 2.0 edition) and pgvector.
-# For Atlas, our own events/metrics and experiments, plus app databases partdb and inventree (platform-db-apps.yaml).
+# For Atlas, our own events/metrics and experiments, plus the app database partdb (platform-db-apps.yaml).
 # wiki-db and netbox-db stay separate clusters. Runbook: docs/runbooks/cnpg.md
 defaultNamespace: platform-db
 dependsOn:

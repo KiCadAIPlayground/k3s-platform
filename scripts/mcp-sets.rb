@@ -7,7 +7,7 @@
 require "yaml"
 
 SETS = {
-  "pcb"   => %w[kicad pcbtools partdb inventree],
+  "pcb"   => %w[kicad pcbtools partdb],
   "infra" => %w[rancher grafana cloudflare github],
   "docs"  => %w[wiki likec4 mslearn],
   "me"    => %w[logseq bitwarden], # owner roles only (the targets' own conditions)

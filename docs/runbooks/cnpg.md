@@ -54,11 +54,11 @@ mounted via ImageVolume) and `vector` (pgvector, part of the standard image).
 
 ### App databases on platform-db
 
-`apps/platform-db/platform-db-apps.yaml`: one database plus login role per app, currently `partdb` and `inventree`.
+`apps/platform-db/platform-db-apps.yaml`: one database plus login role per app, currently `partdb` (InvenTree was removed 2026-12-05).
 Passwords come from an ESO Password generator (generated once, never rotated by themselves) into Secrets
 `platform-db-<app>` (basic-auth, `cnpg.io/reload`), which the roles in `platform-db.yaml` (`managed.roles`) use. Apps copy
-their password with an ExternalSecret against the ClusterSecretStore `platform-db` (allowed namespaces: `partdb`,
-`inventree`; one shared store, so each app namespace could read the others' passwords).
+their password with an ExternalSecret against the ClusterSecretStore `platform-db` (allowed namespaces: `partdb`;
+one shared store: a second app namespace could read the others' passwords, so split it then).
 
 - Add an app: a role in `managed.roles`, an ExternalSecret and a `Database` in `platform-db-apps.yaml`, its Secret name in
   the Role `eso-app-db-reader`, its namespace in the store's `conditions`.

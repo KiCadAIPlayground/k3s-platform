@@ -22,35 +22,12 @@ spec:
     - sourceRef:
         generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: app-db-password}
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata: {name: platform-db-inventree, namespace: platform-db}
-spec:
-  refreshInterval: "0"
-  target:
-    name: platform-db-inventree
-    template:
-      type: kubernetes.io/basic-auth
-      metadata: {labels: {cnpg.io/reload: "true"}}
-      data: {username: inventree, password: "{{ .password }}"}
-  dataFrom:
-    - sourceRef:
-        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: app-db-password}
----
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata: {name: platform-db-partdb, namespace: platform-db}
 spec:
   name: partdb
   owner: partdb
-  cluster: {name: platform-db}
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata: {name: platform-db-inventree, namespace: platform-db}
-spec:
-  name: inventree
-  owner: inventree
   cluster: {name: platform-db}
 ---
 # Store that lets the app namespaces copy their own DB credentials out of platform-db (read-only, named Secrets only).
@@ -64,7 +41,7 @@ metadata: {name: eso-app-db-reader, namespace: platform-db}
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [platform-db-partdb, platform-db-inventree]
+    resourceNames: [platform-db-partdb]
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -93,8 +70,8 @@ kind: ClusterSecretStore
 metadata: {name: platform-db}
 spec:
   conditions:
-    # shortcut: one store for all app namespaces, so partdb could read inventree's password too; split per app if a less trusted app joins.
-    - namespaces: [partdb, inventree]
+    # shortcut: one store for all app namespaces, split per app once a second app namespace joins.
+    - namespaces: [partdb]
   provider:
     kubernetes:
       remoteNamespace: platform-db
