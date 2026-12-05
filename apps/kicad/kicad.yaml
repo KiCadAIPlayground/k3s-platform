@@ -206,6 +206,10 @@ spec:
               # KiCad starts without the wizard and its IPC API server comes up unattended
               import shutil
               os.makedirs(d, exist_ok=True)
+              # makedirs runs as root here: hand the folders to the desktop user, or KiCad can't write kicad.json,
+              # kicad_common.json, toolbars/ (first-run wizard on every start, and merge() above never finds a file)
+              for p in (os.path.dirname(d), d):
+                  os.chown(p, 1000, 1000)
               for name in ("sym-lib-table", "fp-lib-table"):
                   dst = os.path.join(d, name)
                   if not os.path.exists(dst):
