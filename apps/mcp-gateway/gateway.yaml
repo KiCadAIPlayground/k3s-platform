@@ -67,7 +67,9 @@ spec:
     hostname: login.microsoftonline.com
     wellKnownCACertificates: System
 ---
-# All MCP servers behind one endpoint; tool names get a "<target>_" prefix.
+# All MCP servers behind one endpoint; tool names get a "<target>_" prefix. This is also the single definition of every
+# target: scripts/mcp-sets.rb copies them into the per-project-type endpoints (/pcb/mcp, /infra/mcp, ...) in mcp-sets.yaml.
+# A new target must be added to a set there too (verify.sh fails otherwise).
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayBackend
 metadata:
@@ -283,6 +285,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: mcp
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: mcp-sets # per-project-type endpoints, generated (scripts/mcp-sets.rb -> mcp-sets.yaml)
   traffic:
     jwtAuthentication:
       mode: Strict

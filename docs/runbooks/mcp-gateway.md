@@ -2,6 +2,18 @@
 
 `https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.7.0 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it carries the targets below (`kicad` and `pcbtools` are back since KiCad runs again, see [kicad](kicad.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
 
+## Endpoints per project type
+Besides `/mcp` (alias `/team/mcp`, every target), each project type has its own endpoint with only its targets, so a
+client loads fewer tools: `/pcb/mcp` (kicad, pcbtools, partdb, inventree), `/infra/mcp` (rancher, grafana, cloudflare,
+github), `/docs/mcp` (wiki, likec4, mslearn), `/me/mcp` (logseq, bitwarden; owner roles). Same Entra login and the same
+per-target role conditions and tool rules. `apps/mcp-gateway/mcp-sets.yaml` is **generated** by `scripts/mcp-sets.rb`
+from the targets in `gateway.yaml` (the only place a target is defined); the set membership is `SETS` in the script.
+After changing a target or a set: run the script, commit both files. `verify.sh` fails if the file is stale or a target
+is in no set.
+```sh
+claude mcp add --transport http k3s-pcb https://mcp.gedicke.dev/pcb/mcp
+```
+
 ## Targets
 | Target | What | Upstream identity / token (OpenBao) |
 |---|---|---|
