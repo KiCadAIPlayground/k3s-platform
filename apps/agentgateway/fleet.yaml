@@ -3,7 +3,7 @@ defaultNamespace: agentgateway-system
 helm:
   releaseName: agentgateway
   chart: oci://cr.agentgateway.dev/charts/agentgateway
-  version: v1.7.0
+  version: v1.8.1
   values:
     resources: # controller; the chart default has a request but no limit
       requests: {cpu: 100m, memory: 128Mi}
