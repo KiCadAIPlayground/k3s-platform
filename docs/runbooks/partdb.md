@@ -96,3 +96,12 @@ kubectl -n partdb get pod partdb-0 -o jsonpath='{.status.initContainerStatuses[0
 ```
 
 Change it on first login. The `anonymous` user is in no group with write rights: public read only (Q3).
+
+## AI info providers (Claude)
+Part-DB 2.21 can create parts with an LLM: **AI web extractor** (part data from any shop URL) and **Create part from
+file** (from a datasheet PDF/image). Platform "Generic (OpenAI compatible)" = Anthropic's OpenAI-compatible API:
+`AI_GENERIC_BASE_URL=https://api.anthropic.com` and `AI_GENERIC_API_KEY` (Secret `partdb-ai` <- OpenBao
+`cluster/llm/anthropic`, the Anthropic Console key) in `values.yaml`; env wins over the settings UI. Platform and model
+are chosen in Part-DB: Settings > Info providers > AI web extractor / AI file extractor (platform "Generic", model e.g.
+`claude-haiku-5-5` for cheap runs, `claude-sonnet-5-5` for hard datasheets). Calls only happen when someone uses these
+two functions; each costs API tokens on the Anthropic account. Later: route through the LLM gateway with its own key.

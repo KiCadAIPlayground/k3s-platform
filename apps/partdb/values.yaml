@@ -32,6 +32,17 @@ extraVars:
       secretKeyRef:
         name: partdb-app-secret
         key: APP_SECRET
+  # AI info providers ("AI web extractor": part data from any shop URL; "Create part from file": from a datasheet PDF).
+  # Claude through Anthropic's OpenAI-compatible API (Part-DB's "Generic (OpenAI compatible)" platform appends
+  # /v1/chat/completions). Key: OpenBao cluster/llm/anthropic. Platform + model are picked in Part-DB's settings UI.
+  # Later: point the base URL at the LLM gateway with a Part-DB key instead of the account key.
+  - name: AI_GENERIC_BASE_URL
+    value: https://api.anthropic.com
+  - name: AI_GENERIC_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: partdb-ai
+        key: api_key
   # SSO with Entra ID via SAML (Entra enterprise app "Part-DB (k3s)", docs/runbooks/partdb.md)
   - name: SAML_ENABLED
     value: "1"
