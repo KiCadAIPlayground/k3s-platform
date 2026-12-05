@@ -41,3 +41,25 @@ Plugin `pcb-team` 0.3.0 (repo `KiCadAIPlayground/claude-plugins`) ships the skil
 - The repo is private; install it on a desktop with its `install.sh`. In the browser KiCad the desktop gets `KICAD_TEAM_LIB` as container env and the global lib-table entries from the init container.
 - Part-DB lists the same footprints and symbols for autocomplete ([partdb](partdb.md)).
 - Both entries are written by the `kicad-settings` init container on every start (idempotent).
+
+## Claude on the desktop: Remote Control + self-hosted environment
+Two background services in the desktop container (`/custom-services.d`, ConfigMap `kicad-claude-services` in
+`apps/kicad/kicad.yaml`), both run as the desktop user `abc`. MCP servers for Claude here are in-cluster with tokens
+from the env (`/config/projects/.mcp.json`): `kicad`, `pcbtools`, `partdb` (Part-DB user mcp-bot, edit scope).
+
+- **Remote Control (`claude-rc`)**: one long-running `claude remote-control` (name `kicad-desktop`) in
+  `/config/projects`, working **live in the files KiCad has open**. It runs as the `claude-me` profile in
+  `CLAUDE_RC_PROFILE` (owner: `johannes`) and waits until that profile is logged in. Once: open "Claude Code" on the
+  desktop, profile `johannes`, `/login`. Then connect from claude.ai/code or the Claude app (session `kicad-desktop`).
+  Team plan: an Owner enables Remote Control in the admin settings.
+- **Self-hosted environment (`claude-runner`)**: sessions started in claude.ai/code / the app / `claude --cloud` /
+  scheduled tasks in the environment **"KiCad desktop"** run here, one at a time (`--capacity 1`), each in its own
+  clone under `/config/sessions` (a session hard-resets its checkout, so never point it at the folders KiCad has
+  open). Git via Anthropic's git proxy (the session creator's GitHub connection), results as branch/PR. Own HOME
+  `/config/claude-runner` (the runner rewrites git config there). Waits until OpenBao `cluster/kicad/claude-env`
+  (`environment_secret`) holds the environment key (Team admin > Cloud environments > create "KiCad desktop").
+- **Accepted risks (owner, 2026-12-05):** everyone with desktop access (Cloudflare Access pcb-team) runs as the same
+  Linux user, so they can use the owner's logged-in Remote Control profile and read the environment key; any org
+  member can dispatch sessions to the environment. Stop either service: set its trigger back (delete the profile's
+  `.credentials.json`, or put REPLACE_ME into OpenBao) or remove it from the ConfigMap.
+- Logs: `kubectl -n kicad logs deploy/kicad -c kicad | grep -i claude` (s6 prints service output to the container log).
