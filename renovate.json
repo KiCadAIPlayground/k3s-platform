@@ -1,22 +1,35 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Mend-hosted Renovate (GitHub App). No automerge: grouped PRs, reviewed, merged by a human. docs/runbooks/renovate.md",
-  "extends": ["config:recommended", ":dependencyDashboard", ":semanticCommitsDisabled", "docker:pinDigests", "helpers:pinGitHubActionDigests"],
+  "description": "Mend-hosted Renovate (GitHub App). One PR per dependency as soon as a release appears, no automerge, a human merges. docs/runbooks/renovate.md",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommitsDisabled",
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests"
+  ],
   "timezone": "Europe/Berlin",
-  "schedule": ["before 7am on monday"],
-  "prConcurrentLimit": 10,
+  "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
-  "labels": ["renovate"],
+  "labels": [
+    "renovate"
+  ],
   "automerge": false,
   "kubernetes": {
-    "managerFilePatterns": ["/^apps/.+\\.ya?ml$/"]
+    "managerFilePatterns": [
+      "/^apps/.+\\.ya?ml$/"
+    ]
   },
   "customManagers": [
     {
       "description": "k3s version in the system-upgrade-controller Plans (apps/k3s-upgrades): rolls out in the night window after merge",
       "customType": "regex",
-      "managerFilePatterns": ["/^apps/k3s-upgrades/.+\\.ya?ml$/"],
-      "matchStrings": ["version:\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+\\+k3s\\d+)"],
+      "managerFilePatterns": [
+        "/^apps/k3s-upgrades/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "version:\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+\\+k3s\\d+)"
+      ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "k3s-io/k3s",
       "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
@@ -24,22 +37,25 @@
   ],
   "packageRules": [
     {
-      "description": "Everything non-major in one weekly PR",
-      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
-      "groupName": "non-major updates",
-      "groupSlug": "non-major"
-    },
-    {
-      "description": "k3s: own PR, never grouped (a merge upgrades the nodes at night); minor = Kubernetes minor, read the release notes",
-      "matchDepNames": ["k3s-io/k3s"],
-      "groupName": null,
+      "description": "k3s: own label (a merge upgrades the nodes at night); minor = Kubernetes minor, read the release notes",
+      "matchDepNames": [
+        "k3s-io/k3s"
+      ],
       "separateMinorPatch": true,
-      "labels": ["renovate", "k3s"]
+      "labels": [
+        "renovate",
+        "k3s"
+      ]
     },
     {
       "description": "Majors: one PR each, needs changelog reading",
-      "matchUpdateTypes": ["major"],
-      "labels": ["renovate", "major"]
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "labels": [
+        "renovate",
+        "major"
+      ]
     }
   ]
 }

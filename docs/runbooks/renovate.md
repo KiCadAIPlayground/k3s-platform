@@ -15,8 +15,8 @@ ImageScan any more); the system-upgrade-controller only upgrades k3s, and that v
 | GitHub Actions | `.github/workflows/` (pinned by digest) | `github-actions` |
 
 ## Rules
-- Mondays before 07:00 Europe/Berlin. Everything minor/patch/digest in **one** PR ("non-major updates"); each major
-  separately (label `major`); k3s always separately (label `k3s`).
+- **One PR per dependency, as soon as a new version is out** (owner wish 2026-12-05: no schedule, no grouping, no PR
+  limit). Majors get the label `major`, k3s the label `k3s`.
 - **No automerge.** A merged k3s PR upgrades the nodes in the next night window (docs/runbooks/k3s-upgrades.md);
   a merged image/chart PR rolls out via Fleet within minutes.
 - Before merging: read the changelogs Renovate links, run `scripts/verify.sh` on the branch, watch the bundles after
