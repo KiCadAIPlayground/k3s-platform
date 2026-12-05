@@ -77,7 +77,7 @@ data:
     while [ ! -s "$P/.credentials.json" ]; do sleep 60; done
     cd /config/projects
     s6-setuidgid abc env HOME=/config CLAUDE_CONFIG_DIR="$P" \
-      claude remote-control --name "${CLAUDE_RC_NAME}" --spawn same-dir
+      /usr/local/bin/claude remote-control --name "${CLAUDE_RC_NAME}" --spawn same-dir
     sleep 30 # s6 restarts the service; don't spin if it exits right away (e.g. Remote Control not enabled for the org)
   claude-runner: |
     #!/usr/bin/with-contenv sh
@@ -104,7 +104,8 @@ data:
     json.dump(cfg, open(p, "w"), indent=2)
     os.chown(p, 1000, 1000)
     PY
-    s6-setuidgid abc env HOME="$H" claude self-hosted-runner --environment-secret-file "$H/.environment_secret" \
+    # the real binary: /usr/local/sbin/claude is the desktop's wrapper that insists on a claude-me profile
+    s6-setuidgid abc env HOME="$H" /usr/local/bin/claude self-hosted-runner --environment-secret-file "$H/.environment_secret" \
       --base-dir /config/sessions --capacity 1 --use-anthropic-git-proxy --release-idle-session-min 30
     sleep 30
 ---
