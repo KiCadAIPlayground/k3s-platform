@@ -105,9 +105,19 @@ data:
     json.dump(cfg, open(p, "w"), indent=2)
     os.chown(p, 1000, 1000)
     PY
+    # Team skills for every session: the kicadai marketplace + pcb-team (and its dependencies) in the runner's HOME,
+    # refreshed on each start. Git for the private marketplace repo goes through the desktop's GitHub App helper, set
+    # only for this command (the runner wipes HOME-level git config when it starts).
+    s6-setuidgid abc env HOME="$H" CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 GIT_CONFIG_COUNT=1 \
+      GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0=/usr/local/bin/git-credential-k3s sh -c '
+        /usr/local/bin/claude plugin marketplace update kicadai >/dev/null 2>&1 ||
+          /usr/local/bin/claude plugin marketplace add KiCadAIPlayground/claude-plugins
+        /usr/local/bin/claude plugin install pcb-team@kicadai --scope user
+        /usr/local/bin/claude plugin update pcb-team@kicadai --scope user >/dev/null 2>&1 || true' 2>&1 | tail -3
     # the real binary: /usr/local/sbin/claude is the desktop's wrapper that insists on a claude-me profile
     s6-setuidgid abc env HOME="$H" /usr/local/bin/claude self-hosted-runner --environment-secret-file "$H/.environment_secret" \
-      --base-dir /config/sessions --capacity 1 --use-anthropic-git-proxy --release-idle-session-min 30
+      --base-dir /config/sessions --capacity 1 --use-anthropic-git-proxy --release-idle-session-min 30 \
+      --remove-session-state # per-session state under /config/sessions would otherwise fill the 30 Gi volume
     sleep 30
 ---
 # Bearer token the gateway sends to the kicad-mcp sidecar (OpenBao secret/cluster/mcp/kicad)
@@ -158,6 +168,8 @@ spec:
   template:
     metadata:
       labels: {app: kicad}
+      annotations:
+        claude-services-rev: "2" # bump when ConfigMap kicad-claude-services changes: services are copied at container start
     spec:
       nodeSelector: {workload: burst} # burst pool, see fleet.yaml
       # kicad-config (RWO) is shared with krt-mcp and the apps Job. Under SELinux (Alma, enforcing) every pod gets random MCS
@@ -199,7 +211,7 @@ spec:
         # KiCad settings the team relies on, merged into the existing files (other settings stay as they are):
         # our PCM repository, and the IPC API server (IPC plugins, later the KiCad MCP sidecar)
         - name: kicad-settings
-          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:d40716f7c88c16cb5b22b2c188ee52c759f0cac6c6145617400821301517a3d3
           command: ["/usr/bin/python3", "-c"]
           args:
             - |
@@ -328,7 +340,7 @@ spec:
       containers:
         # our build (KiCadAIPlayground/kicad-desktop-image): linuxserver/kicad + team plugins (KiCadRoutingTools, musl router)
         - name: kicad
-          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:d40716f7c88c16cb5b22b2c188ee52c759f0cac6c6145617400821301517a3d3
           env:
             - {name: KICAD_TEAM_LIB, value: /config/projects/kicad-library} # team library path variable; kicad_common.json only exists after KiCad's first run
             - {name: PUID, value: "1000"}
