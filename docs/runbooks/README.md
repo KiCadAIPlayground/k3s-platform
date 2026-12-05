@@ -12,6 +12,7 @@
 - [solidcraft](solidcraft.md): browser 3D CAD; [solidcraft-nightly](solidcraft-nightly.md): upstream nightly next to it
 - [d2-playground](d2-playground.md): browser D2 editor and renderer (d2.gedicke.dev)
 - [massing](massing.md): browser IFC/BIM editor (massing.gedicke.dev), Postgres + SeaweedFS S3
+- [renovate](renovate.md): update PRs for images, charts, k3s, Actions (Mend-hosted Renovate)
 - [cloudflare-access](cloudflare-access.md): who may open which hostname (OpenTofu)
 - [claude-runner](claude-runner.md): self-hosted Claude Code environment, egress proxy, owner steps, drain
 
