@@ -84,6 +84,9 @@ if grep -rnIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|tskey-[a-z]+-[A-Za-z0-9]{6
 echo "== bash -n"
 for s in scripts/*.sh scripts/tokens/*.sh; do bash -n "$s" || note "bash: $s"; done
 
+echo "== MCP sets generated from gateway.yaml (scripts/mcp-sets.rb)"
+ruby scripts/mcp-sets.rb --check || note "mcp-sets"
+
 echo "== kroki lint self-check"
 sh scripts/lint-wiki-kroki.sh --selftest || note "lint-wiki-kroki selftest"
 
