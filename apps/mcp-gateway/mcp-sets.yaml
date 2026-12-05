@@ -32,6 +32,8 @@ spec:
         path: "/mcp"
         protocol: StreamableHTTP
         policies:
+          http:
+            requestTimeout: 900s
           auth:
             secretRef:
               name: krt-mcp-token
@@ -45,6 +47,8 @@ spec:
         path: "/mcp"
         protocol: StreamableHTTP
         policies:
+          http:
+            requestTimeout: 180s
           auth:
             secretRef:
               name: partdb-mcp-token
