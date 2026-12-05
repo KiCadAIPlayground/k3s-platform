@@ -1,6 +1,6 @@
 # MCP gateway (agentgateway)
 
-`https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.7.0 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it carries the targets below (`kicad` and `pcbtools` are back since KiCad runs again, see [kicad](kicad.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
+`https://mcp.gedicke.dev/team/mcp` (alias `/mcp`) is the team's single MCP endpoint (R-09; the `pcb-team` plugin uses `/team/mcp`). agentgateway v1.8.1 combines all MCP servers behind it, with tool names prefixed `<target>_`, and handles the Entra login. Verified on the old cluster (M3, 2026-11-24) with the owner's Entra login. On `k3s-platform` it carries the targets below (`kicad` and `pcbtools` are back since KiCad runs again, see [kicad](kicad.md)). Still untested: the claude.ai custom connector, and the non-admin view (needs a second user).
 
 ## Endpoints per project type
 Besides `/mcp` (alias `/team/mcp`, every target), each project type has its own endpoint with only its targets, so a
