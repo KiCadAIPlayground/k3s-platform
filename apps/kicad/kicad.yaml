@@ -38,6 +38,76 @@ spec:
   data:
     - {secretKey: token, remoteRef: {key: cluster/kicad/partdb, property: token}}
 ---
+# Part-DB MCP token (user mcp-bot, edit scope; same as the gateway's partdb target) for Claude Code in the desktop
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-partdb-mcp, namespace: kicad}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-partdb-mcp}
+  data:
+    - {secretKey: token, remoteRef: {key: cluster/mcp/partdb, property: token}}
+---
+# Environment key of the claude.ai self-hosted environment "KiCad desktop" (owner creates it in Team admin > Cloud
+# environments and pastes the key into OpenBao secret/cluster/kicad/claude-env). Until then it holds REPLACE_ME and
+# the runner service waits. Read by the runner in the desktop container (docs/runbooks/kicad.md: accepted risk).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: kicad-claude-env, namespace: kicad}
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: kicad-claude-env}
+  data:
+    - {secretKey: environment_secret, remoteRef: {key: cluster/kicad/claude-env, property: environment_secret}}
+---
+# Background services in the desktop container (linuxserver /custom-services.d, started by s6 as root, drop to abc):
+#  - claude-rc: Claude Code Remote Control for the owner's profile (claude-me <profile>), once that profile is logged in
+#  - claude-runner: self-hosted runner for the environment "KiCad desktop", once its key is in OpenBao
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: kicad-claude-services, namespace: kicad}
+data:
+  claude-rc: |
+    #!/usr/bin/with-contenv sh
+    # Remote Control: one long-running `claude remote-control` in /config/projects, driven from claude.ai/code or the app.
+    # Waits until the profile has a login (run `claude-me <profile>` in the desktop terminal once, then /login).
+    P="/config/claude/${CLAUDE_RC_PROFILE}"
+    while [ ! -s "$P/.credentials.json" ]; do sleep 60; done
+    cd /config/projects
+    s6-setuidgid abc env HOME=/config CLAUDE_CONFIG_DIR="$P" \
+      claude remote-control --name "${CLAUDE_RC_NAME}" --spawn same-dir
+    sleep 30 # s6 restarts the service; don't spin if it exits right away (e.g. Remote Control not enabled for the org)
+  claude-runner: |
+    #!/usr/bin/with-contenv sh
+    # Self-hosted runner: sessions started from claude.ai/code in the environment "KiCad desktop". Own HOME (the runner
+    # rewrites git config and snapshots ~/.claude), own clones under /config/sessions (never the folders KiCad has open:
+    # a session hard-resets its checkout). Git via Anthropic's git proxy (the session creator's GitHub connection).
+    K=/run/claude-env/environment_secret
+    while [ ! -s "$K" ] || [ "$(cat "$K")" = REPLACE_ME ]; do sleep 60; done
+    H=/config/claude-runner
+    mkdir -p "$H/.claude" /config/sessions && chown -R 1000:1000 "$H" /config/sessions
+    # the mounted key is root-only; hand a copy to the runner user (session code can read it too: accepted, runbook)
+    install -m 400 -o 1000 -g 1000 "$K" "$H/.environment_secret"
+    # MCP servers for every session (user scope = seeded into each session); tokens come from the container env
+    cat > "$H/.claude.json.mcp" <<'JSON'
+    {"kicad": {"type": "http", "url": "http://localhost:3334/mcp", "headers": {"Authorization": "Bearer ${KICAD_MCP_TOKEN}"}},
+     "pcbtools": {"type": "http", "url": "http://krt-mcp.kicad.svc.cluster.local:3335/mcp", "headers": {"Authorization": "Bearer ${KRT_MCP_TOKEN}"}},
+     "partdb": {"type": "http", "url": "http://partdb.partdb.svc.cluster.local/mcp", "headers": {"Authorization": "Bearer ${PARTDB_MCP_TOKEN}"}}}
+    JSON
+    python3 - "$H" <<'PY'
+    import json, os, sys
+    h = sys.argv[1]; p = os.path.join(h, ".claude.json")
+    cfg = json.load(open(p)) if os.path.exists(p) else {}
+    cfg["mcpServers"] = json.load(open(p + ".mcp"))
+    json.dump(cfg, open(p, "w"), indent=2)
+    os.chown(p, 1000, 1000)
+    PY
+    s6-setuidgid abc env HOME="$H" claude self-hosted-runner --environment-secret-file "$H/.environment_secret" \
+      --base-dir /config/sessions --capacity 1 --use-anthropic-git-proxy --release-idle-session-min 30
+    sleep 30
+---
 # Bearer token the gateway sends to the kicad-mcp sidecar (OpenBao secret/cluster/mcp/kicad)
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -171,7 +241,9 @@ spec:
                   "kicad": {"type": "http", "url": "http://localhost:3334/mcp",
                             "headers": {"Authorization": "Bearer ${KICAD_MCP_TOKEN}"}},
                   "pcbtools": {"type": "http", "url": "http://krt-mcp.kicad.svc.cluster.local:3335/mcp",
-                              "headers": {"Authorization": "Bearer ${KRT_MCP_TOKEN}"}}}}
+                              "headers": {"Authorization": "Bearer ${KRT_MCP_TOKEN}"}},
+                  "partdb": {"type": "http", "url": "http://partdb.partdb.svc.cluster.local/mcp",
+                             "headers": {"Authorization": "Bearer ${PARTDB_MCP_TOKEN}"}}}}
               # Desktop icons (Selkies Desktop shows ~/Desktop); rewritten on every start, other files there stay
               desk = "/config/Desktop"
               os.makedirs(desk, exist_ok=True)
@@ -267,15 +339,22 @@ spec:
               valueFrom: {secretKeyRef: {name: kicad-mcp-token, key: token}}
             - name: KRT_MCP_TOKEN
               valueFrom: {secretKeyRef: {name: krt-mcp-token, key: token}}
+            - name: PARTDB_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: kicad-partdb-mcp, key: token}}
+            # Remote Control (service claude-rc): whose claude-me profile it runs as, and its name in claude.ai/code
+            - {name: CLAUDE_RC_PROFILE, value: johannes}
+            - {name: CLAUDE_RC_NAME, value: kicad-desktop}
           ports:
             - {name: http, containerPort: 3000}
           resources:
-            requests: {cpu: 500m, memory: 1536Mi}
-            limits: {cpu: "3", memory: 4Gi}
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {cpu: "4", memory: 8Gi} # KiCad + Remote Control session + one runner session
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: shm, mountPath: /dev/shm}
             - {name: kicad-ipc, mountPath: /tmp/kicad} # KiCad IPC API socket (api.sock), shared with kicad-mcp
+            - {name: claude-services, mountPath: /custom-services.d}
+            - {name: claude-env, mountPath: /run/claude-env, readOnly: true}
         # MCP server talking to the running KiCad over the IPC API (oaslananka/kicad-mcp-pro, AGPL-3.0, unmodified).
         # Reached only through the gateway (target `kicad`), which sends the bearer token. Profile build = read + write
         # (owner decision 2026-11-24). Needs a board open in the PCB editor for live tools.
@@ -322,6 +401,10 @@ spec:
           emptyDir: {}
         - name: pcm-sync
           configMap: {name: kicad-pcm-sync}
+        - name: claude-services
+          configMap: {name: kicad-claude-services, defaultMode: 0755}
+        - name: claude-env
+          secret: {secretName: kicad-claude-env, optional: true, defaultMode: 0400}
 ---
 apiVersion: v1
 kind: Service
