@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "kicadai": {
+      "source": {
+        "source": "github",
+        "repo": "KiCadAIPlayground/claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "agentgateway@kicadai": true,
+    "mcp-infra@kicadai": true,
+    "mcp-docs@kicadai": true
+  }
+}
