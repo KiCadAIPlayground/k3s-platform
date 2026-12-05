@@ -35,7 +35,7 @@ spec:
       containers:
         - name: krt-mcp
           # pinned by digest: image fixes reuse the tag, and the node would keep the old image (IfNotPresent)
-          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:2888b6ffbc9a5eddcacc3779a86d53a5e8c25aafa3c5c8ba7c43ca832ab4c583
+          image: ghcr.io/kicadaiplayground/kicad-desktop:10.0.3-r0-ls158-krt0.24.2@sha256:d40716f7c88c16cb5b22b2c188ee52c759f0cac6c6145617400821301517a3d3
           command: ["/opt/krt-mcp/venv/bin/python", "/opt/krt-mcp/server.py"]
           env:
             - {name: HOME, value: /config}
@@ -49,9 +49,8 @@ spec:
             - {name: GITHUB_APP_KEY_FILE, value: /etc/github-app/private_key}
             - {name: KRT_PICKUP_SECONDS, value: "300"}
             - {name: KRT_PICKUP_TEMPLATE, value: KiCadAIPlayground/kicad-project-template}
-            # kicad-library: team KiCad library (KICAD_TEAM_LIB, kicad.yaml). Project repos are listed here too until the image
-            # fixes the template detection (/installation/repositories has no template_repository; needs GET /repos/<repo>).
-            - {name: KRT_PICKUP_EXTRA, value: "Test-KiCAD,kicad-library,pp-hardware"}
+            # kicad-library: team KiCad library (KICAD_TEAM_LIB, kicad.yaml). Repos made from the template are found on their own.
+            - {name: KRT_PICKUP_EXTRA, value: "Test-KiCAD,kicad-library"}
           ports:
             - {name: mcp, containerPort: 3335}
           readinessProbe:
